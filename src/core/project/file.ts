@@ -1,4 +1,4 @@
-import type { Pattern, PatternMeta, Step } from '@/core/pipeline/types'
+import type { Pattern, PatternHeaderField, PatternMeta, Step } from '@/core/pipeline/types'
 import { STEP_DEFINITIONS } from '@/core/pipeline/steps'
 
 export const PROJECT_SCHEMA = 'crystaltoolbox/project@1'
@@ -73,6 +73,18 @@ export function parseProjectFile(text: string): {
   if (project.pattern.x.length !== project.pattern.y.length || project.pattern.x.length < 2) {
     throw new Error('工程文件中的 X/Y 点数不一致或过少')
   }
+  const headerFields: PatternHeaderField[] | undefined = Array.isArray(project.pattern.meta?.headerFields)
+    ? project.pattern.meta.headerFields
+        .filter(
+          (field): field is PatternHeaderField =>
+            !!field && typeof field.label === 'string' && typeof field.value === 'string',
+        )
+        .map((field) => ({
+          key: typeof field.key === 'string' && field.key ? field.key : field.label,
+          label: field.label,
+          value: field.value,
+        }))
+    : undefined
   const validSteps = Array.isArray(project.steps) ? project.steps : []
   const steps: Step[] = []
   for (const step of validSteps) {
@@ -95,6 +107,7 @@ export function parseProjectFile(text: string): {
     anode: project.pattern.meta?.anode,
     sourceFile: project.pattern.meta?.sourceFile,
     notes: project.pattern.meta?.notes,
+    headerFields,
   }
   return {
     pattern: {

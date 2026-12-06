@@ -48,6 +48,7 @@ import { loadSample, SAMPLES, type SampleId } from '@/data/samples'
 import { ANODES } from '@/core/diffraction/scattering'
 import { applyMapping, jadeModeDefaults } from '@/core/pipeline/jade'
 import { downloadText, readFileText, safeFilename } from '@/utils/download'
+import { APP_VERSION } from '@/utils/appVersion'
 import { useCommands } from '@/composables/useCommands'
 import { useToolDraft } from '@/composables/useToolDraft'
 import SparkLine from '@/components/ui/SparkLine.vue'
@@ -87,11 +88,15 @@ function resetAll() {
 
 async function clearData() {
   try {
-    await ElMessageBox.confirm('将清空当前数据与全部处理步骤；Jade 导出、DIF 等页面也会失去当前数据。确定继续？', '清空数据', {
-      confirmButtonText: '清空',
-      cancelButtonText: '取消',
-      type: 'warning',
-    })
+    await ElMessageBox.confirm(
+      '将清空当前数据与全部处理步骤；Jade 导出、DIF 等页面也会失去当前数据。确定继续？',
+      '清空数据',
+      {
+        confirmButtonText: '清空',
+        cancelButtonText: '取消',
+        type: 'warning',
+      },
+    )
   } catch {
     return
   }
@@ -126,6 +131,7 @@ async function clearPage() {
 
 const hasData = computed(() => project.hasData && project.derived)
 const steps = computed(() => project.steps)
+const headerFields = computed(() => project.raw?.meta.headerFields ?? [])
 
 const stats = computed(() => {
   const range = project.derivedRange
@@ -192,6 +198,7 @@ const summaryText = computed(() => {
   return [
     `文件      ${project.source?.name ?? '未命名'}`,
     `格式      ${project.source?.format ?? '—'}`,
+    ...headerFields.value.map((field) => `${field.label}  ${field.value}`),
     `数据点    ${range.points.toLocaleString()}`,
     `X 范围    ${range.xMin.toFixed(3)} – ${range.xMax.toFixed(3)} ${xUnit}`.trimEnd(),
     `中位步长  ${range.stepMedian.toPrecision(5)} ${xUnit}`.trimEnd(),
@@ -527,7 +534,7 @@ function goJade() {
 
 function saveProject() {
   try {
-    const content = project.exportProject('0.1.0')
+    const content = project.exportProject(APP_VERSION)
     downloadText(content, safeFilename(project.source?.name ?? 'project', 'xtalbox.json'), 'application/json')
     ElMessage.success('工程已保存（含原始数据与步骤）')
   } catch (error) {
@@ -581,9 +588,7 @@ async function openProject(files: File[]) {
         <button type="button" class="btn" :disabled="!project.history.length" @click="project.undo()">
           <Undo2 /> 撤销
         </button>
-        <button type="button" class="btn" :disabled="!hasData" @click="saveProject">
-          <Save /> 保存工程
-        </button>
+        <button type="button" class="btn" :disabled="!hasData" @click="saveProject"><Save /> 保存工程</button>
         <button type="button" class="btn btn--primary" :disabled="!hasData" @click="goJade">
           <Download /> 导出结果
         </button>
@@ -637,9 +642,7 @@ async function openProject(files: File[]) {
 
               <li class="flow__item flow__item--add">
                 <el-dropdown trigger="click" :disabled="!hasData" @command="onAddStepCommand">
-                  <button type="button" class="flow__add" :disabled="!hasData">
-                    <Plus /> 添加步骤
-                  </button>
+                  <button type="button" class="flow__add" :disabled="!hasData"><Plus /> 添加步骤</button>
                   <template #dropdown>
                     <el-dropdown-menu>
                       <el-dropdown-item v-for="item in addStepItems" :key="item.type" :command="item.type">
@@ -701,6 +704,13 @@ async function openProject(files: File[]) {
               <span v-if="project.range" class="tag mono">{{ project.range.points.toLocaleString() }} pts</span>
             </div>
 
+            <dl v-if="headerFields.length" class="header-fields" aria-label="文件表头">
+              <div v-for="field in headerFields" :key="field.key" class="header-fields__row">
+                <dt>{{ field.label }}</dt>
+                <dd class="mono">{{ field.value }}</dd>
+              </div>
+            </dl>
+
             <FileDrop
               v-if="!hasData"
               accept=".csv,.tsv,.txt,.xy,.dat,.dif,.xrdml,.uxd,.asc"
@@ -719,9 +729,7 @@ async function openProject(files: File[]) {
               <button type="button" class="btn btn--quiet" @click="projectInput?.click()">
                 <FolderOpen /> 打开工程
               </button>
-              <button type="button" class="btn btn--quiet" :disabled="!project.hasData" @click="clearData">
-                清空
-              </button>
+              <button type="button" class="btn btn--quiet" :disabled="!project.hasData" @click="clearData">清空</button>
             </div>
 
             <input
@@ -738,8 +746,14 @@ async function openProject(files: File[]) {
               "
             />
 
-            <details class="samples" :open="samplesOpen" @toggle="samplesOpen = ($event.target as HTMLDetailsElement).open">
-              <summary class="samples__summary">示例数据 <span>{{ SAMPLES.length }} 组</span></summary>
+            <details
+              class="samples"
+              :open="samplesOpen"
+              @toggle="samplesOpen = ($event.target as HTMLDetailsElement).open"
+            >
+              <summary class="samples__summary">
+                示例数据 <span>{{ SAMPLES.length }} 组</span>
+              </summary>
               <div class="sample-list">
                 <button
                   v-for="sample in SAMPLES"
@@ -892,7 +906,13 @@ async function openProject(files: File[]) {
             </div>
 
             <div class="pager">
-              <button type="button" class="pager__nav" :disabled="tablePage <= 0" aria-label="上一页" @click="tablePage--">
+              <button
+                type="button"
+                class="pager__nav"
+                :disabled="tablePage <= 0"
+                aria-label="上一页"
+                @click="tablePage--"
+              >
                 ‹
               </button>
               <template v-for="(page, i) in pageList" :key="i">
@@ -1001,15 +1021,9 @@ async function openProject(files: File[]) {
             <h2 class="panel__title"><Download /> 导出数据</h2>
           </div>
           <div class="panel__body export-grid">
-            <button type="button" class="btn" :disabled="!hasData" @click="exportXyFile">
-              <FileOutput /> XY
-            </button>
-            <button type="button" class="btn" :disabled="!hasData" @click="exportCsvFile">
-              <Table2 /> CSV
-            </button>
-            <button type="button" class="btn" :disabled="!hasData" @click="goJade">
-              <FileOutput /> Jade
-            </button>
+            <button type="button" class="btn" :disabled="!hasData" @click="exportXyFile"><FileOutput /> XY</button>
+            <button type="button" class="btn" :disabled="!hasData" @click="exportCsvFile"><Table2 /> CSV</button>
+            <button type="button" class="btn" :disabled="!hasData" @click="goJade"><FileOutput /> Jade</button>
             <button type="button" class="btn" :disabled="!hasData" @click="router.push('/data/dif')">
               <Download /> DIF
             </button>
@@ -1020,7 +1034,8 @@ async function openProject(files: File[]) {
       <!-- 底部提示 -->
       <template #tips>
         <Lightbulb class="tips-icon" />
-        小提示：您可以在图谱上框选区域进行局部放大，双击图谱重置视图；用右上角的「原始数据 / 处理后数据」切换显示的曲线。
+        小提示：您可以在图谱上框选区域进行局部放大，双击图谱重置视图；用右上角的「原始数据 /
+        处理后数据」切换显示的曲线。
       </template>
 
       <!-- 结果抽屉内容 -->
@@ -1093,6 +1108,40 @@ async function openProject(files: File[]) {
   font-size: 11.5px;
   color: var(--text-3);
   word-break: break-all;
+}
+
+.header-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(118px, 1fr));
+  gap: 3px 12px;
+  margin: 10px 0 2px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface-2);
+}
+
+.header-fields__row {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+  font-size: 11.5px;
+  line-height: 1.5;
+}
+
+.header-fields dt {
+  color: var(--text-3);
+  white-space: nowrap;
+}
+
+.header-fields dd {
+  margin: 0;
+  min-width: 0;
+  color: var(--text-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .source-actions {

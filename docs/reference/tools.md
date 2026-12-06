@@ -1,24 +1,24 @@
 # 工具总览
 
-| 工具           | 路由                  | 输入                              | 输出                            |
-| -------------- | --------------------- | --------------------------------- | ------------------------------- |
-| 导入与预处理   | `/data/import`        | 文本/CSV/XY/DIF/XRDML、粘贴、示例 | 处理后曲线、检查报告、工程      |
-| Jade 导出      | `/data/jade`          | 当前处理结果                      | `.xy`、`recipe.json`            |
-| DIF → XY       | `/data/dif`           | `.dif`、可选配方                  | CSV/XY 多列、Rp                 |
-| 倒易空间       | `/crystal/reciprocal` | 晶格参数                          | d 值、夹角、带轴、二维倒易面    |
-| 电子衍射模拟   | `/crystal/saed`       | 结构 + 带轴 + 电压/相机长度       | 斑点图、指数、CSV/PNG           |
-| XRD 模拟与分析 | `/crystal/xrd`        | 结构 + 波长/范围/峰型             | 理论谱、峰表、Scherrer/W–H      |
-| 晶体结构       | `/crystal/structure`  | CIF / 预设                        | 完整晶胞、密度、低角反射        |
-| 晶胞与密度     | `/crystal/cell`       | 晶胞参数 + 化学式 / 当前结构      | 体积、密度、Z、APF、低角反射    |
-| 晶面与晶向     | `/crystal/indices`    | 晶胞 + (hkl)/[uvw] + 空间群       | d、夹角、晶带、四指数、消光     |
-| 晶格参数精修   | `/crystal/refine`     | 峰位 (2θ,hkl) + 波长              | 精修晶胞、零点、NR 外推、残差   |
-| 三维晶胞查看器 | `/crystal/viewer`     | 空间群编号/符号                   | 内嵌 CrystalViewer 3D 晶胞      |
-| 颗粒尺寸测量   | `/micro/particles`    | SEM/TEM 图像                      | 粒径表、分布、拟合、CSV/TXT/PNG |
-| SAED 指标化    | `/micro/saed-index`   | R/d + 夹角 + 晶胞                 | hkl、带轴、候选表、叠加图       |
-| 电镜参数计算   | `/micro/tem`          | 电压、半角、像差、相机长度        | λ、δ、像差、焦距、Lλ            |
-| 艾瓦德球与劳厄带 | `/crystal/ewald`    | 结构 + 束流/波长、带轴、厚度      | 倒易点、ZOLZ/HOLZ、激发误差、PNG/CSV |
-| 对称性、消光与手性 | `/crystal/symmetry` | 空间群、分数坐标、hkl 筛选      | 等效位置、反射条件、消光表、手性 |
-| 多晶电子衍射环 | `/micro/saed-rings`   | 结构 + 电压、相机长度、晶粒尺寸   | 环图、hkl/强度表、实测匹配、Lλ  |
+| 工具               | 路由                  | 输入                              | 输出                                 |
+| ------------------ | --------------------- | --------------------------------- | ------------------------------------ |
+| 导入与预处理       | `/data/import`        | 文本/CSV/XY/DIF/XRDML、粘贴、示例 | 处理后曲线、检查报告、工程           |
+| Jade 导出          | `/data/jade`          | 当前处理结果                      | `.xy`、`recipe.json`                 |
+| DIF → XY           | `/data/dif`           | `.dif`、可选配方                  | CSV/XY 多列、Rp                      |
+| 倒易空间           | `/crystal/reciprocal` | 晶格参数                          | d 值、夹角、带轴、二维倒易面         |
+| 电子衍射模拟       | `/crystal/saed`       | 结构 + 带轴 + 电压/相机长度       | 斑点图、指数、CSV/PNG                |
+| XRD 模拟与分析     | `/crystal/xrd`        | 结构 + 波长/范围/峰型             | 理论谱、峰表、Scherrer/W–H           |
+| 晶体结构           | `/crystal/structure`  | CIF / 预设                        | 完整晶胞、密度、低角反射             |
+| 晶胞与密度         | `/crystal/cell`       | 晶胞参数 + 化学式 / 当前结构      | 体积、密度、Z、APF、低角反射         |
+| 晶面与晶向         | `/crystal/indices`    | 晶胞 + (hkl)/[uvw] + 空间群       | d、夹角、晶带、四指数、消光          |
+| 晶格参数精修       | `/crystal/refine`     | 峰位 (2θ,hkl) + 波长              | 精修晶胞、零点、NR 外推、残差        |
+| 三维晶胞查看器     | `/crystal/viewer`     | 空间群编号/符号                   | 内嵌 CrystalViewer 3D 晶胞           |
+| 颗粒尺寸测量       | `/micro/particles`    | SEM/TEM 图像                      | 粒径表、分布、拟合、CSV/TXT/PNG      |
+| SAED 指标化        | `/micro/saed-index`   | R/d + 夹角 + 晶胞                 | hkl、带轴、候选表、叠加图            |
+| 电镜参数计算       | `/micro/tem`          | 电压、半角、像差、相机长度        | λ、δ、像差、焦距、Lλ                 |
+| 艾瓦德球与劳厄带   | `/crystal/ewald`      | 结构 + 束流/波长、带轴、厚度      | 倒易点、ZOLZ/HOLZ、激发误差、PNG/CSV |
+| 对称性、消光与手性 | `/crystal/symmetry`   | 空间群、分数坐标、hkl 筛选        | 等效位置、反射条件、消光表、手性     |
+| 多晶电子衍射环     | `/micro/saed-rings`   | 结构 + 电压、相机长度、晶粒尺寸   | 环图、hkl/强度表、实测匹配、Lλ       |
 
 ---
 
@@ -27,6 +27,7 @@
 **输入**
 
 - 两列或多列文本：CSV、TSV、TXT、XY、DAT、ASC；
+- 仪器导出的 XRD 文本：自动匹配表头与数据段；
 - Jade DIF（取 Raw 曲线）；
 - PANalytical XRDML；
 - 剪贴板文本；
@@ -59,7 +60,7 @@
 
 - X/Y 小数位（默认 6/4）；
 - CRLF/LF；
-- 注释表头开关；
+- 注释表头开关（含导入时匹配到的文件表头）；
 - 文件名。
 
 **输出**
@@ -309,7 +310,6 @@
 - 三阶像差近似；
 - 不模拟电子轨迹；CTF 为弱相位近似，不含包络与信息极限；
 - 不含空间电荷、样品充电。
-
 
 ---
 

@@ -1,3 +1,12 @@
+/** A label/value pair matched from an instrument file header. */
+export interface PatternHeaderField {
+  /** Stable ASCII key, used when the header is written into exported files. */
+  key: string
+  /** Display label in the source language of the file. */
+  label: string
+  value: string
+}
+
 export interface PatternMeta {
   xLabel: string
   xUnit: string
@@ -8,6 +17,8 @@ export interface PatternMeta {
   sourceFile?: string
   /** optional free-form notes */
   notes?: string
+  /** Instrument header fields matched while importing, kept for display and export. */
+  headerFields?: PatternHeaderField[]
 }
 
 export interface Pattern {
@@ -16,15 +27,7 @@ export interface Pattern {
   meta: PatternMeta
 }
 
-export type StepType =
-  | 'crop'
-  | 'resample'
-  | 'smooth'
-  | 'background'
-  | 'kalpha2'
-  | 'normalize'
-  | 'jade-map'
-  | 'affine'
+export type StepType = 'crop' | 'resample' | 'smooth' | 'background' | 'kalpha2' | 'normalize' | 'jade-map' | 'affine'
 
 export type StepParams = Record<string, unknown>
 

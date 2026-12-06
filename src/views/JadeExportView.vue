@@ -20,14 +20,15 @@ import SciChart, { type ChartSeries } from '@/components/chart/SciChart.vue'
 import { useProjectStore } from '@/stores/project'
 import { buildXy, defaultXyFilename } from '@/core/io/xy'
 import { buildRecipe, serializeRecipe } from '@/core/pipeline/recipe'
-import { jadeModeDefaults, mappingSummary, type JadeMapMode } from '@/core/pipeline/jade'
+import { jadeModeDefaults, type JadeMapMode } from '@/core/pipeline/jade'
 import { downloadText } from '@/utils/download'
+import { APP_VERSION } from '@/utils/appVersion'
 import { useCommands } from '@/composables/useCommands'
 import type { DrawerState } from '@/components/tool/types'
 import { useToolDraft } from '@/composables/useToolDraft'
 
 const project = useProjectStore()
-const version = '0.1.0'
+const version = APP_VERSION
 const { register, unregister } = useCommands()
 const drawer = ref<DrawerState>('closed')
 
@@ -59,11 +60,15 @@ function resetAll() {
 
 async function clearPage() {
   try {
-    await ElMessageBox.confirm('将清空本页的导出设置和自动保存记录；当前已导入的数据不会被清除。确定继续？', '清空本页', {
-      confirmButtonText: '清空',
-      cancelButtonText: '取消',
-      type: 'warning',
-    })
+    await ElMessageBox.confirm(
+      '将清空本页的导出设置和自动保存记录；当前已导入的数据不会被清除。确定继续？',
+      '清空本页',
+      {
+        confirmButtonText: '清空',
+        cancelButtonText: '取消',
+        type: 'warning',
+      },
+    )
   } catch {
     return
   }
@@ -99,6 +104,21 @@ const canExport = computed(() => {
 
 const filename = computed(() => defaultXyFilename(project.source?.name ?? 'pattern'))
 
+const headerLines = computed<string[]>(() => {
+  if (!headerComments.value) return []
+  const lines = [`CrystalToolBox ${version}`, `source: ${project.source?.fileName ?? project.source?.name ?? 'data'}`]
+  for (const field of project.raw?.meta.headerFields ?? []) {
+    lines.push(`${field.key}: ${field.value}`)
+  }
+  const current = mapping.value
+  lines.push(
+    current
+      ? `mapping: x'=${current.xScale.toPrecision(8)}*x${current.xOffset >= 0 ? '+' : ''}${current.xOffset.toPrecision(8)}, y'=${current.yScale.toPrecision(8)}*y${current.yOffset >= 0 ? '+' : ''}${current.yOffset.toPrecision(8)}`
+      : 'mapping: none',
+  )
+  return lines
+})
+
 const preview = computed(() => {
   if (!project.derived) return ''
   try {
@@ -106,13 +126,7 @@ const preview = computed(() => {
       decimalsX: decimalsX.value,
       decimalsY: decimalsY.value,
       lineEnding: lineEnding.value === 'crlf' ? '\r\n' : '\n',
-      headerLines: headerComments.value
-        ? [
-            `CrystalToolBox ${version}`,
-            `source: ${project.source?.fileName ?? project.source?.name ?? 'data'}`,
-            `mapping: ${mapping.value ? mappingSummary(mapping.value) : 'none'}`,
-          ]
-        : [],
+      headerLines: headerLines.value,
     })
   } catch (error) {
     return error instanceof Error ? error.message : String(error)
@@ -155,13 +169,7 @@ function exportXy() {
       decimalsX: decimalsX.value,
       decimalsY: decimalsY.value,
       lineEnding: lineEnding.value === 'crlf' ? '\r\n' : '\n',
-      headerLines: headerComments.value
-        ? [
-            `CrystalToolBox ${version}`,
-            `source: ${project.source?.fileName ?? project.source?.name ?? 'data'}`,
-            `mapping: ${mapping.value ? mappingSummary(mapping.value) : 'none'}`,
-          ]
-        : [],
+      headerLines: headerLines.value,
     })
     downloadText(text, filename.value, 'text/plain;charset=us-ascii')
     ElMessage.success(`已导出 ${filename.value}`)
@@ -429,9 +437,7 @@ async function copyPreview() {
 
     <template #download>
       <div class="row">
-        <button type="button" class="btn" :disabled="!canExport" @click="exportXy">
-          <Download /> 导出 .xy
-        </button>
+        <button type="button" class="btn" :disabled="!canExport" @click="exportXy"><Download /> 导出 .xy</button>
         <button type="button" class="btn" :disabled="!jadeStep" @click="exportRecipe">
           <FileJson /> 导出配方 JSON
         </button>

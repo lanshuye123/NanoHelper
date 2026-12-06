@@ -78,12 +78,7 @@ export function parseTabular(text: string): ParsedTable {
   }
   if (!dataLines.length) throw new Error('文件中没有可解析的数据行')
 
-  const sample = dataLines.slice(0, 30).join('\n')
-  let delimiter = 'whitespace'
-  if (sample.includes('\t')) delimiter = '\t'
-  else if (sample.includes(';')) delimiter = ';'
-  else if (sample.includes(',')) delimiter = ','
-
+  const delimiter = detectDelimiter(dataLines)
   const split = (line: string): string[] => {
     if (delimiter === 'whitespace') return line.split(/\s+/)
     return line.split(delimiter)
@@ -106,6 +101,12 @@ export function parseTabular(text: string): ParsedTable {
       skippedLines++
       continue
     }
+    // A data row starts with two numeric cells. This drops free-form lines such
+    // as `40 kV, 30 mA` that happen to contain two numbers in other columns.
+    if (!isNumeric(cells[0], delimiter) || !isNumeric(cells[1], delimiter)) {
+      skippedLines++
+      continue
+    }
     rows.push(cells)
   }
   if (!rows.length) throw new Error('没有找到至少两列的数据')
@@ -121,6 +122,33 @@ export function parseTabular(text: string): ParsedTable {
   if (validColumns.length < 2) throw new Error('有效数值列不足 2 列')
   if (validColumns.length < columnCount) warnings.push(`忽略了 ${columnCount - validColumns.length} 个非数值列`)
   return { columns: validColumns, headers, delimiter, skippedLines, warnings }
+}
+
+/**
+ * Pick the separator that yields the most two-column numeric rows.
+ *
+ * Counting rows instead of looking for the first comma keeps free-form headers
+ * such as `40 kV, 30 mA` from overriding the whitespace data block below it.
+ */
+function detectDelimiter(lines: string[]): string {
+  const candidates = ['\t', ';', ',', 'whitespace'] as const
+  let best = { delimiter: 'whitespace' as string, rows: -1, cells: -1 }
+  for (const delimiter of candidates) {
+    let rows = 0
+    let cells = 0
+    for (const line of lines) {
+      const parts = delimiter === 'whitespace' ? line.split(/\s+/) : line.split(delimiter)
+      const numeric = parts.filter((cell) => isNumeric(cell, delimiter)).length
+      if (numeric >= 2) {
+        rows++
+        cells += numeric
+      }
+    }
+    if (rows > best.rows || (rows === best.rows && cells > best.cells)) {
+      best = { delimiter, rows, cells }
+    }
+  }
+  return best.delimiter
 }
 
 function isNumeric(cell: string | undefined, delimiter: string): boolean {

@@ -1,4 +1,6 @@
+import { ANODES } from '@/core/diffraction/scattering'
 import { parseDif, blockToPattern } from '@/core/io/dif'
+import { parseInstrumentText, type InstrumentText } from '@/core/io/instrument'
 import { parseXrdml } from '@/core/io/xrdml'
 import { parseTabular, patternFromTwoColumns } from '@/core/io/xy'
 import type { Pattern, PatternMeta } from '@/core/pipeline/types'
@@ -16,7 +18,12 @@ export interface ImportResult {
   difText?: string
 }
 
-export function inferMeta(headers: string[], x: ArrayLike<number>, y: ArrayLike<number>, fileName: string): PatternMeta {
+export function inferMeta(
+  headers: string[],
+  x: ArrayLike<number>,
+  y: ArrayLike<number>,
+  fileName: string,
+): PatternMeta {
   const header = headers.join(' ').toLowerCase()
   let xMin = Infinity
   let xMax = -Infinity
@@ -42,8 +49,20 @@ export function inferMeta(headers: string[], x: ArrayLike<number>, y: ArrayLike<
     xLabel = '2θ'
     xUnit = '°'
   }
-  const yLabel = /count/.test(header) ? 'Counts' : /transmitt/.test(header) ? 'Transmittance' : /mass|weight|tga/.test(header) ? 'Mass' : 'Intensity'
-  const yUnit = /count/.test(header) ? 'counts' : /transmitt/.test(header) ? '%' : /mass|weight|tga/.test(header) ? '%' : 'a.u.'
+  const yLabel = /count/.test(header)
+    ? 'Counts'
+    : /transmitt/.test(header)
+      ? 'Transmittance'
+      : /mass|weight|tga/.test(header)
+        ? 'Mass'
+        : 'Intensity'
+  const yUnit = /count/.test(header)
+    ? 'counts'
+    : /transmitt/.test(header)
+      ? '%'
+      : /mass|weight|tga/.test(header)
+        ? '%'
+        : 'a.u.'
   return {
     xLabel,
     xUnit,
@@ -70,6 +89,86 @@ function sortIfNeeded(pattern: Pattern, warnings: string[]): Pattern {
     x: Float64Array.from(order, (i) => pattern.x[i]),
     y: Float64Array.from(order, (i) => pattern.y[i]),
     meta: pattern.meta,
+  }
+}
+
+function patternFromInstrument(hit: InstrumentText, fileName: string): Pattern {
+  let xMin = Infinity
+  let xMax = -Infinity
+  let integerCounts = true
+  for (let i = 0; i < hit.x.length; i++) {
+    const x = hit.x[i]
+    if (x < xMin) xMin = x
+    if (x > xMax) xMax = x
+    if (Math.abs(hit.y[i] - Math.round(hit.y[i])) > 1e-9) integerCounts = false
+  }
+  const diffraction = xMin >= 0 && xMax <= 140
+  const wavelength = hit.values.wavelength ?? (diffraction ? 1.54056 : undefined)
+  const anode =
+    hit.values.anode ??
+    (wavelength === undefined ? undefined : ANODES.find((item) => Math.abs(item.ka1 - wavelength) <= 0.01)?.id)
+  return {
+    x: new Float64Array(hit.x),
+    y: new Float64Array(hit.y),
+    meta: {
+      xLabel: diffraction ? '2θ' : 'X',
+      xUnit: diffraction ? '°' : '',
+      yLabel: integerCounts ? 'Counts' : 'Intensity',
+      yUnit: integerCounts ? 'counts' : 'a.u.',
+      wavelength,
+      anode,
+      sourceFile: fileName,
+      headerFields: hit.headerFields,
+    },
+  }
+}
+
+function instrumentImport(hit: InstrumentText, fileName: string, warnings: string[], encoding?: string): ImportResult {
+  const pattern = sortIfNeeded(patternFromInstrument(hit, fileName), warnings)
+  return {
+    kind: 'pattern',
+    pattern,
+    format: pattern.meta.xLabel === '2θ' ? 'XRD 仪器文本' : '仪器文本',
+    fileName,
+    warnings,
+    headers: hit.headerFields.map((field) => `${field.label}: ${field.value}`),
+    encoding,
+  }
+}
+
+function parseTextImport(
+  text: string,
+  fileName: string,
+  extraWarnings: string[],
+  encoding: string | undefined,
+  formatHint: string,
+): ImportResult {
+  const instrument = parseInstrumentText(text)
+  if (instrument) {
+    return instrumentImport(instrument, fileName, [...extraWarnings, ...instrument.warnings], encoding)
+  }
+
+  const table = parseTabular(text)
+  const warnings = [...extraWarnings, ...table.warnings]
+  const headers = table.headers
+  const twoColumn = patternFromTwoColumns(text, {
+    xLabel: 'X',
+    xUnit: '',
+    yLabel: 'Intensity',
+    yUnit: 'a.u.',
+    sourceFile: fileName,
+  })
+  const meta = inferMeta(headers, twoColumn.pattern.x, twoColumn.pattern.y, fileName)
+  const pattern = sortIfNeeded({ ...twoColumn.pattern, meta }, warnings)
+  return {
+    kind: table.columns.length > 2 ? 'table' : 'pattern',
+    pattern,
+    format: formatHint,
+    fileName,
+    warnings,
+    headers,
+    encoding,
+    columns: table.columns,
   }
 }
 
@@ -121,63 +220,17 @@ export async function importDataFile(file: File): Promise<ImportResult> {
     throw new Error('CIF 是晶体结构文件，请到「晶体结构」页面导入')
   }
 
-  const table = parseTabular(text)
-  const warnings = [...encodingWarnings, ...table.warnings]
-  const headers = table.headers
-  const twoColumn = patternFromTwoColumns(text, {
-    xLabel: 'X',
-    xUnit: '',
-    yLabel: 'Intensity',
-    yUnit: 'a.u.',
-    sourceFile: name,
-  })
-  const meta = inferMeta(headers, twoColumn.pattern.x, twoColumn.pattern.y, name)
-  const pattern = sortIfNeeded({ ...twoColumn.pattern, meta }, warnings)
-  const format =
+  const formatHint =
     ext === 'csv' ? 'CSV' : ext === 'tsv' ? 'TSV' : ext === 'xy' ? 'XY' : ext === 'xrdml' ? 'XRDML' : '文本表格'
-  return {
-    kind: table.columns.length > 2 ? 'table' : 'pattern',
-    pattern,
-    format,
-    fileName: name,
-    warnings,
-    headers: headers.length ? headers : table.headers,
-    encoding,
-    columns: table.columns,
-  }
+  return parseTextImport(text, name, encodingWarnings, encoding, formatHint)
 }
 
 export function importDataText(text: string, fileName = 'pasted.txt'): ImportResult {
-  const table = parseTabular(text)
-  const headers = table.headers
-  const twoColumn = patternFromTwoColumns(text, {
-    xLabel: 'X',
-    xUnit: '',
-    yLabel: 'Intensity',
-    yUnit: 'a.u.',
-    sourceFile: fileName,
-  })
-  const meta = inferMeta(headers, twoColumn.pattern.x, twoColumn.pattern.y, fileName)
-  const warnings = [...table.warnings]
-  const pattern = sortIfNeeded({ ...twoColumn.pattern, meta }, warnings)
-  return {
-    kind: table.columns.length > 2 ? 'table' : 'pattern',
-    pattern,
-    format: '粘贴文本',
-    fileName,
-    warnings,
-    headers,
-    columns: table.columns,
-  }
+  return parseTextImport(text, fileName, [], undefined, '粘贴文本')
 }
 
 /** Build a pattern from an arbitrary pair of columns (column mapping UI). */
-export function patternFromColumns(
-  columns: number[][],
-  xIndex: number,
-  yIndex: number,
-  meta: PatternMeta,
-): Pattern {
+export function patternFromColumns(columns: number[][], xIndex: number, yIndex: number, meta: PatternMeta): Pattern {
   const x = columns[xIndex] ?? []
   const y = columns[yIndex] ?? []
   const n = Math.min(x.length, y.length)
