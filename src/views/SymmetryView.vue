@@ -1,16 +1,16 @@
 <script setup lang="ts">
 import { computed, ref, shallowRef, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { Atom, Download, Info, Layers, Search, Shapes, Sparkles } from 'lucide-vue-next'
+import { Atom, Download, Layers, Search, Shapes, Sparkles } from 'lucide-vue-next'
 import ToolPage from '@/components/layout/ToolPage.vue'
 import type { DrawerState, ResultTab } from '@/components/tool/types'
 import PanelCard from '@/components/common/PanelCard.vue'
 import NumberField from '@/components/common/NumberField.vue'
-import MathText from '@/components/common/MathText.vue'
 import { SPACE_GROUP_INDEX, loadSpaceGroup, toSymOps, type SpaceGroup } from '@/core/data/spacegroups'
 import { analyseSpaceGroup, siteOrbit } from '@/core/crystallography/symmetryInfo'
 import { formatHkl } from '@/core/math/vec'
 import { useToolDraft } from '@/composables/useToolDraft'
+import { crystalSystemLabel } from '@/utils/labels'
 import { downloadText, safeFilename, timestamp } from '@/utils/download'
 
 const drawer = ref<DrawerState>('closed')
@@ -56,14 +56,14 @@ const summary = computed(() => {
   if (!a) return []
   return [
     { label: '空间群', value: a.meta.symbol, unit: `#${a.meta.number}` },
-    { label: '晶系', value: a.meta.crystalSystem, unit: '' },
+    { label: '晶系', value: crystalSystemLabel(a.meta.crystalSystem), unit: '' },
     { label: '点群', value: a.meta.pointGroup, unit: '' },
     { label: '点阵', value: `${a.meta.latticeType} 心`, unit: '' },
-    { label: '一般位置数', value: String(a.generalMultiplicity), unit: 'positions' },
+    { label: '一般位置数', value: String(a.generalMultiplicity), unit: '个' },
     {
       label: '手性',
       value: a.chiral ? '手性空间群' : '非手性',
-      unit: a.chiral ? 'chiral' : 'achiral',
+      unit: '',
     },
   ]
 })
@@ -73,6 +73,8 @@ const coordsText = computed(() => {
   if (!o) return ''
   return `${o.multiplicity} 个等效位置，位置对称性阶数 ${o.siteSymmetryOrder}，${o.special ? '特殊位置' : '一般位置'}`
 })
+
+const orbitHint = computed(() => (orbit.value ? `${orbit.value.multiplicity} 个 · 阶数 ${orbit.value.siteSymmetryOrder}` : ''))
 
 function formatCoord(value: number): string {
   const rounded = Math.round(value * 1000) / 1000
@@ -194,7 +196,7 @@ async function copyReport() {
   <ToolPage
     tool-id="symmetry"
     title="对称性、消光与手性"
-    subtitle="查询空间群的一般位置、等效位置数、位置对称性、系统消光与手性，直接对照晶体学笔记中的对称操作。"
+    subtitle="查询空间群、等效位置、系统消光与手性。"
     doc="/docs/userguide/symmetry"
     v-model:result-state="drawer"
     result-title="对称性摘要"
@@ -209,7 +211,7 @@ async function copyReport() {
       <button type="button" class="btn btn--primary btn--lg" :disabled="!analysis" @click="drawer = 'half'">
         查看完整摘要
       </button>
-      <button type="button" class="btn" :disabled="!analysis" @click="exportReport"><Download /> TXT</button>
+      <button type="button" class="btn" :disabled="!analysis" @click="exportReport"><Download /> 导出 TXT</button>
     </template>
 
     <template #params>
@@ -227,7 +229,7 @@ async function copyReport() {
             </el-select>
           </label>
           <p class="tiny dim">
-            当前：{{ analysis?.meta.symbol ?? '—' }} · {{ analysis?.meta.crystalSystem ?? '—' }} ·
+            当前：{{ analysis?.meta.symbol ?? '—' }} · {{ crystalSystemLabel(analysis?.meta.crystalSystem) }} ·
             {{ analysis?.meta.pointGroup ?? '—' }}
           </p>
           <p v-if="loading" class="tiny dim">正在载入空间群…</p>
@@ -244,9 +246,6 @@ async function copyReport() {
           </div>
           <p class="tiny dim">
             {{ coordsText || '输入分数坐标，查看该位置的等效位置数与位置对称性阶数。' }}
-          </p>
-          <p class="tiny dim">
-            说明：Wyckoff 字母需对照国际晶体学表；本页给出等效位置数与位置对称性阶数，不猜测字母。
           </p>
         </div>
       </PanelCard>
@@ -271,7 +270,6 @@ async function copyReport() {
           <div class="chirality" :class="analysis.chiral ? 'is-chiral' : 'is-achiral'">
             {{ analysis.chiral ? '手性空间群' : '非手性空间群' }}
           </div>
-          <p class="small muted" style="margin-top: 7px; line-height: 1.65">{{ analysis.chiralityReason }}</p>
         </div>
       </PanelCard>
 
@@ -282,13 +280,6 @@ async function copyReport() {
           <div class="kv"><span>00l</span><span>{{ analysis.conditions['00l'] }}</span></div>
           <div class="kv"><span>点阵</span><span>{{ analysis.conditions.centering }}</span></div>
         </div>
-      </PanelCard>
-
-      <PanelCard title="公式" :icon="Info">
-        <MathText tex="F_{gen}(hkl)=\sum_{j} e^{2\pi i(hx_j+ky_j+lz_j)}" block />
-        <p class="small muted" style="margin-top: 7px">
-          在一般位置对全部对称操作求和；|F<sub>gen</sub>| ≈ 0 即为与原子种类无关的系统消光。
-        </p>
       </PanelCard>
     </template>
 
@@ -302,7 +293,7 @@ async function copyReport() {
     </div>
 
     <div class="symmetry-grid">
-      <PanelCard title="等效位置" :icon="Atom" :hint="coordsText">
+      <PanelCard title="等效位置" :icon="Atom" :hint="orbitHint">
         <div v-if="orbit" class="table-wrap position-table">
           <table class="data">
             <thead>
@@ -325,7 +316,7 @@ async function copyReport() {
           <span v-for="(position, index) in generalPositions" :key="index">{{ position }}</span>
         </div>
         <p v-if="!showAllPositions && (analysis?.generalPositions.length ?? 0) > 36" class="tiny dim">
-          已显示前 36 条；在左侧打开“显示全部一般位置”查看全部。
+          仅显示前 36 条；在左侧可显示全部。
         </p>
       </PanelCard>
     </div>
@@ -368,7 +359,6 @@ async function copyReport() {
       <div class="row">
         <button type="button" class="btn" :disabled="!analysis" @click="exportReport"><Download /> 导出 TXT</button>
       </div>
-      <p class="section-note">摘要含空间群、反射条件、指定坐标的等效位置与消光示例。</p>
     </template>
 
     <template #copy>
@@ -395,7 +385,7 @@ async function copyReport() {
 }
 
 .symmetry-stat__label {
-  font-size: 10px;
+  font-size: 12px;
   color: var(--text-3);
 }
 
@@ -406,7 +396,7 @@ async function copyReport() {
 }
 
 .symmetry-stat__value span {
-  font-size: 10px;
+  font-size: 12px;
   color: var(--text-3);
 }
 
@@ -427,7 +417,7 @@ async function copyReport() {
   gap: 3px;
   max-height: 320px;
   overflow: auto;
-  font-size: 10.5px;
+  font-size: 12px;
   color: var(--text-2);
 }
 
@@ -454,7 +444,7 @@ async function copyReport() {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  font-size: 10.5px;
+  font-size: 12px;
 }
 
 .kv {

@@ -2,7 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { PanelLeftClose, PanelLeftOpen, Pencil, Search } from 'lucide-vue-next'
-import { NAV_MODULES, docNavGroups, moduleByKey, moduleForPath } from '@/config/navigation'
+import { docNavGroups, moduleByKey, moduleForPath } from '@/config/navigation'
 import UiInput from '@/components/ui/UiInput.vue'
 import { useSettingsStore } from '@/stores/settings'
 import { useProjectStore } from '@/stores/project'
@@ -21,19 +21,6 @@ const activeModule = computed(() => {
 })
 
 const isDocs = computed(() => activeModule.value.key === 'docs')
-
-const SECTION_LABELS: Record<string, string> = {
-  data: 'XRD 数据处理',
-  diffraction: '衍射与谱图模拟',
-  crystal: '晶体几何与结构',
-  micro: '显微分析工具',
-  docs: '文档目录',
-  about: '工具说明',
-}
-
-const activeSectionLabel = computed(() => SECTION_LABELS[activeModule.value.key] ?? activeModule.value.label)
-
-const visibleModules = computed(() => NAV_MODULES.filter((module) => module.key !== 'home'))
 
 const projectStatus = computed(() => {
   if (!project.derived) return 'idle'
@@ -146,25 +133,10 @@ watch(
           <p v-if="!filteredDocGroups.length" class="sidebar-empty">没有匹配的文档</p>
         </template>
 
-        <details
-          v-for="module in visibleModules"
-          v-else
-          :key="module.key"
-          class="side-group"
-          :class="{ 'is-active': module.key === activeModule.key }"
-          :open="module.key === activeModule.key"
-        >
-          <summary class="side-group__label">
-            <component :is="module.icon" />
-            <span class="side-group__name">
-              {{ module.key === activeModule.key ? activeSectionLabel : module.label }}
-            </span>
-            <span class="side-group__chevron" aria-hidden="true">⌄</span>
-          </summary>
-
+        <div v-else class="side-group is-active">
           <div class="side-group__items">
             <RouterLink
-              v-for="item in module.items"
+              v-for="item in activeModule.items"
               :key="item.id"
               :to="item.path"
               class="nav-item"
@@ -175,12 +147,12 @@ watch(
               <span class="nav-item__label">{{ item.label }}</span>
             </RouterLink>
           </div>
-        </details>
+        </div>
       </nav>
     </div>
 
     <div class="side-project">
-      <div class="side-project__title">当前项目</div>
+      <div class="side-project__title">当前数据</div>
       <RouterLink v-if="project.hasData" to="/data/import" class="side-project__card">
         <div class="side-project__row">
           <span class="side-project__dot" :class="`is-${projectStatus}`" />
@@ -192,7 +164,8 @@ watch(
         </div>
       </RouterLink>
       <RouterLink v-else to="/data/import" class="side-project__empty">
-        暂无数据，从 XRD 数据预处理开始
+        <span>还没有导入数据</span>
+        <span class="side-project__empty-action">导入数据</span>
       </RouterLink>
     </div>
   </aside>
@@ -225,7 +198,7 @@ watch(
   display: flex;
   align-items: center;
   gap: 10px;
-  height: 48px;
+  height: 52px;
   padding: 0 16px;
   color: var(--text-2);
 }
@@ -250,9 +223,9 @@ watch(
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 13.5px;
-  font-weight: 550;
-  color: var(--text-2);
+  font-size: 14px;
+  font-weight: 620;
+  color: var(--text);
 }
 
 .collapse-btn {
@@ -310,13 +283,13 @@ watch(
   display: flex;
   align-items: center;
   gap: 10px;
-  min-height: 42px;
+  min-height: 40px;
   padding: 0 10px;
   border-left: 3px solid transparent;
   border-radius: 0 9px 9px 0;
   color: var(--text-2);
   font-size: 13.5px;
-  font-weight: 550;
+  font-weight: 560;
   cursor: pointer;
   list-style: none;
   user-select: none;
@@ -382,12 +355,12 @@ watch(
   display: flex;
   align-items: center;
   gap: 9px;
-  min-height: 38px;
+  min-height: 36px;
   margin: 2px 0 2px 20px;
   padding: 0 10px;
   border-radius: 8px;
   color: var(--text-2);
-  font-size: 13px;
+  font-size: 13.5px;
   font-weight: 450;
   text-decoration: none;
   transition:
@@ -441,10 +414,9 @@ watch(
   display: flex;
   align-items: center;
   gap: 7px;
-  padding: 6px 10px;
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.11em;
+  padding: 8px 10px 5px;
+  font-size: 12px;
+  font-weight: 650;
   color: var(--text-3);
 }
 
@@ -470,7 +442,7 @@ watch(
 
 .side-project__title {
   margin: 0 10px 7px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   color: var(--text-3);
 }
@@ -546,14 +518,22 @@ watch(
 }
 
 .side-project__empty {
-  display: block;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
   padding: 11px 12px;
   border: 1px dashed var(--border);
   border-radius: 10px;
   color: var(--text-3);
-  font-size: 11.5px;
-  line-height: 1.55;
+  font-size: 12.5px;
+  line-height: 1.5;
   text-decoration: none;
+}
+
+.side-project__empty-action {
+  color: var(--accent);
+  font-weight: 600;
 }
 
 .side-project__empty:hover {

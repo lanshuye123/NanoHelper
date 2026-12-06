@@ -6,7 +6,6 @@ import ToolPage from '@/components/layout/ToolPage.vue'
 import type { DrawerState, ResultTab } from '@/components/tool/types'
 import PanelCard from '@/components/common/PanelCard.vue'
 import NumberField from '@/components/common/NumberField.vue'
-import MathText from '@/components/common/MathText.vue'
 import { STRUCTURE_PRESETS } from '@/data/presets'
 import {
   buildLattice,
@@ -34,6 +33,7 @@ import type { SymOp } from '@/core/crystallography/symmetry'
 import { normalizeZone, planesInZone } from '@/core/lattice/zone'
 import { useStructureStore } from '@/stores/structure'
 import { useToolDraft } from '@/composables/useToolDraft'
+import { crystalSystemLabel } from '@/utils/labels'
 import { downloadText, safeFilename, timestamp } from '@/utils/download'
 
 const store = useStructureStore()
@@ -117,7 +117,7 @@ watch(
     const group = await loadSpaceGroup(n)
     if (!group) {
       ops.value = []
-      sgError.value = `未找到空间群 #${n}`
+      sgError.value = `未找到空间群 #${n}；请换一个编号后重试。`
       return
     }
     ops.value = toSymOps(group)
@@ -338,7 +338,7 @@ async function copyReport() {
   <ToolPage
     tool-id="indices"
     title="晶面与晶向"
-    subtitle="Miller 指数、四指数换算、d 值、晶面/晶向夹角、晶带轴与 Weiss 定律，并直接检查空间群系统消光。"
+    subtitle="换算 Miller 指数与四指数，计算 d 值、夹角、晶带轴和系统消光。"
     doc="/docs/userguide/indices"
     v-model:result-state="drawer"
     result-title="晶面与晶向计算"
@@ -351,8 +351,8 @@ async function copyReport() {
   >
     <template #run>
       <button type="button" class="btn btn--primary btn--lg" @click="drawer = 'half'">查看计算报告</button>
-      <button type="button" class="btn" @click="exportCsv"><Download /> CSV</button>
-      <button type="button" class="btn" @click="copyReport"><Copy /> 复制</button>
+      <button type="button" class="btn" @click="exportCsv"><Download /> 导出 CSV</button>
+      <button type="button" class="btn" @click="copyReport"><Copy /> 复制报告</button>
     </template>
 
     <template #source>
@@ -369,7 +369,7 @@ async function copyReport() {
               />
             </el-select>
           </label>
-          <button type="button" class="btn btn--quiet" style="align-self: end" @click="useStoreCell">当前结构</button>
+          <button type="button" class="btn btn--quiet" style="align-self: end" @click="useStoreCell">使用当前结构</button>
         </div>
         <div class="grid-3">
           <NumberField v-model="cell.a" label="a" unit="Å" :min="0.001" :precision="5" />
@@ -434,7 +434,6 @@ async function copyReport() {
           <span class="chip chip--mono">带轴 [{{ zoneVec?.join(' ') ?? '—' }}]</span>
           <span class="chip chip--mono">{{ zonePlanes.length }} 个允许晶面</span>
         </div>
-        <p class="tiny dim">满足 hu + kv + lw = 0 的晶面属于同一晶带；带轴电子衍射即该倒易面的投影。</p>
       </PanelCard>
     </template>
 
@@ -444,7 +443,7 @@ async function copyReport() {
         <div class="index-line">
           <span class="chip chip--mono">#{{ sgNumber }}</span>
           <span class="chip">{{ sgMeta?.symbol ?? '—' }}</span>
-          <span class="chip">{{ sgMeta?.crystalSystem ?? '' }}</span>
+          <span class="chip">{{ crystalSystemLabel(sgMeta?.crystalSystem) }}</span>
         </div>
         <div v-if="selectedAbsent" class="extinction-box" :class="selectedAbsent.absent ? 'is-absent' : 'is-allowed'">
           <b>{{ selectedAbsent.absent ? '系统消光' : '允许反射' }}</b>
@@ -462,7 +461,6 @@ async function copyReport() {
           </div>
         </div>
         <p v-if="sgError" class="tiny" style="color: var(--danger)">{{ sgError }}</p>
-        <p class="tiny dim">由空间群全部对称操作在一般位置求和判定；|F_gen|≈0 即系统消光，与原子种类无关。</p>
       </PanelCard>
     </template>
 
@@ -499,10 +497,6 @@ async function copyReport() {
             <span>两晶面决定的带轴</span><span>{{ planeInfo?.zone ? `[${planeInfo.zone.join(' ')}]` : '—' }}</span>
           </div>
         </div>
-        <div class="formula-line">
-          <MathText tex="hu + kv + lw = 0" block />
-          <MathText tex="\cos\theta = \frac{g_1\cdot g_2}{|g_1||g_2|}" block />
-        </div>
       </PanelCard>
 
       <PanelCard title="带内允许晶面" :icon="Layers" :hint="`[${zoneVec?.join(' ') ?? '—'}]`">
@@ -530,7 +524,7 @@ async function copyReport() {
     </div>
 
     <PanelCard title="消光反射示例" :icon="Ruler" hint="前 40 个禁戒 hkl；完整判断见左侧">
-      <div v-if="!checkRows.length" class="small dim">未加载对称操作，或该范围内没有禁戒反射。</div>
+      <div v-if="!checkRows.length" class="small dim">没有可列出的禁戒反射；请先确认晶胞参数有效。</div>
       <div v-else class="table-wrap">
         <table class="data">
           <thead>
@@ -559,7 +553,7 @@ async function copyReport() {
 
     <template #download>
       <div class="btn-row">
-        <button type="button" class="btn" @click="exportCsv"><Download /> 晶面/晶向 CSV</button>
+        <button type="button" class="btn" @click="exportCsv"><Download /> 导出晶面/晶向 CSV</button>
       </div>
     </template>
 
@@ -591,7 +585,7 @@ async function copyReport() {
 }
 
 .metric__label {
-  font-size: 9.5px;
+  font-size: 11.5px;
   color: var(--text-3);
   white-space: nowrap;
   overflow: hidden;
@@ -605,7 +599,7 @@ async function copyReport() {
 }
 
 .metric__unit {
-  font-size: 9.5px;
+  font-size: 11.5px;
   color: var(--text-3);
 }
 
@@ -627,7 +621,7 @@ async function copyReport() {
   display: flex;
   flex-direction: column;
   gap: 5px;
-  font-size: 10.5px;
+  font-size: 12px;
 }
 
 .kv {
@@ -658,7 +652,7 @@ async function copyReport() {
   padding: 8px 9px;
   border-radius: var(--radius-sm);
   border: 1px solid var(--border);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .extinction-box.is-absent {

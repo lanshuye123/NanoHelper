@@ -15,7 +15,6 @@ import {
   Minimize2,
   Ruler,
   ScanSearch,
-  Sparkles,
   Trash2,
   Undo2,
   Wand2,
@@ -365,7 +364,7 @@ async function loadFile(file: File) {
     adoptImage(img, url, file.name, file.size, file)
     ElMessage.success('图像已载入，请先标定标尺')
   } catch {
-    ElMessage.error('图片无法打开；TIFF 等格式请先转换为 PNG 或 JPEG')
+    ElMessage.error('图片无法打开，请转换为 PNG 或 JPEG')
   }
 }
 
@@ -597,7 +596,7 @@ function exportHistogramCsv() {
 function exportReport() {
   if (!checkReportReady()) return
   downloadText('\uFEFF' + reportText.value, `${baseName()}_report_${timestamp()}.txt`, 'text/plain;charset=utf-8')
-  ElMessage.success('已导出 NanoMeasure 风格报告')
+  ElMessage.success('已导出 TXT 报告')
 }
 
 function exportJson() {
@@ -709,7 +708,7 @@ function loadDemo() {
   c.fillText('500 nm', 60, 688)
   c.font = '14px system-ui, sans-serif'
   c.fillStyle = 'rgba(255,255,255,0.8)'
-  c.fillText('示例 SEM 图像 · 仅用于演示', 60, 736)
+  c.fillText('示例 SEM 图像', 60, 736)
 
   canvas.toBlob((blob) => {
     if (!blob) return
@@ -822,7 +821,7 @@ onBeforeUnmount(() => {
   <ToolPage
     tool-id="particles"
     title="颗粒尺寸测量"
-    subtitle="类 NanoMeasure 的 SEM/TEM 粒径工作流：先用图像标尺标定比例，再逐颗画线测量或自动识别，实时统计并导出 CSV / TXT / PNG。"
+    subtitle="标定标尺，测量颗粒尺寸，统计分布并导出。"
     doc="/docs/userguide/particles"
     v-model:result-state="drawer"
     result-title="测量报告与导出"
@@ -830,6 +829,7 @@ onBeforeUnmount(() => {
     :saved-at="record.savedAt ?? draft.savedAt"
     :restored="record.restored || draft.restored"
     :state-error="record.error || draft.error"
+    :show-ops="hasImage"
     @reset="resetAll"
     @clear="clearPage"
   >
@@ -838,19 +838,20 @@ onBeforeUnmount(() => {
         查看统计报告
       </button>
       <button type="button" class="btn" :disabled="!measurements.length" @click="exportMeasurementCsv">
-        <Download /> 测量 CSV
+        <Download /> 导出测量 CSV
       </button>
       <button type="button" class="btn" :disabled="!measurements.length" @click="exportReport">
-        <FileText /> TXT 报告
+        <FileText /> 导出 TXT 报告
       </button>
     </template>
 
     <template #source>
       <PanelCard title="图像" :icon="ImagePlus">
         <FileDrop
+          v-if="!hasImage"
           accept="image/*"
           title="拖入 SEM/TEM 图像"
-          hint="PNG / JPEG / BMP / WebP；也可点击选择"
+          hint="PNG / JPEG / BMP / WebP"
           @files="onFiles"
         />
         <input ref="fileInput" type="file" accept="image/*" hidden @change="onFileChange" />
@@ -905,7 +906,7 @@ onBeforeUnmount(() => {
           <span class="chip chip--ok"><Ruler /> 已标定</span>
           <span class="mono">{{ calibration.nmPerPx.toFixed(4) }} nm/px</span>
         </div>
-        <p v-else class="tiny dim">尚未标定。可先载入示例图体验。</p>
+        <p v-else class="tiny dim">尚未标定；先画标尺线并输入真实长度。</p>
       </PanelCard>
 
       <PanelCard title="② 测量颗粒" :icon="CircleDot">
@@ -932,7 +933,7 @@ onBeforeUnmount(() => {
             <Trash2 /> 清空
           </button>
           <button type="button" class="btn btn--quiet" :disabled="!canMeasure" @click="enterFocus">
-            <Maximize2 /> 全屏
+            <Maximize2 /> 全屏测量
           </button>
         </div>
         <label class="inline small muted">
@@ -943,7 +944,7 @@ onBeforeUnmount(() => {
           序号颜色
           <input v-model="labelColor" type="color" class="color-input" />
         </label>
-        <p class="tiny dim">每次拖拽记录一条 Feret 直径；点击序号或表中的行可选中，滚轮缩放、Shift+拖拽平移。</p>
+        <p class="tiny dim">每次拖拽记录一条 Feret 直径；点击序号或表格行可选中。</p>
       </PanelCard>
     </template>
 
@@ -1000,7 +1001,6 @@ onBeforeUnmount(() => {
           <el-switch v-model="showDetections" size="small" />
           显示候选圈
         </label>
-        <p class="tiny dim">自动识别适合高对比、分散的颗粒；粘连颗粒会被合并。</p>
       </PanelCard>
 
       <PanelCard title="④ 统计与导出" :icon="BarChart3">
@@ -1017,38 +1017,26 @@ onBeforeUnmount(() => {
         </div>
         <div class="btn-row">
           <button type="button" class="btn btn--quiet" :disabled="!measurements.length" @click="exportMeasurementCsv">
-            <Download /> 测量表
+            <Download /> 导出测量表
           </button>
           <button type="button" class="btn btn--quiet" :disabled="!measurements.length" @click="exportHistogramCsv">
-            <Download /> 分组表
+            <Download /> 导出分组表
           </button>
           <button type="button" class="btn btn--quiet" :disabled="!measurements.length" @click="exportReport">
-            <FileText /> TXT
+            <FileText /> 导出 TXT
           </button>
         </div>
         <div class="btn-row">
           <button type="button" class="btn btn--quiet" :disabled="!measurements.length" @click="exportAnnotatedPng">
-            <Camera /> 标注图
+            <Camera /> 导出标注图
           </button>
           <button type="button" class="btn btn--quiet" :disabled="!measurements.length" @click="exportHistogramPng">
-            <BarChart3 /> 分布图
+            <BarChart3 /> 导出分布图
           </button>
           <button type="button" class="btn btn--quiet" :disabled="!measurements.length" @click="exportJson">
-            JSON
+            导出 JSON
           </button>
         </div>
-      </PanelCard>
-    </template>
-
-    <template #more>
-      <PanelCard title="口径与限制" :icon="Sparkles">
-        <ul class="tips">
-          <li>手动画线得到的是沿测量方向的 Feret 直径；自动识别给出面积等效圆直径。</li>
-          <li>标尺线越短，比例误差越大；建议覆盖整条标尺并尽量水平/垂直。</li>
-          <li>更改标尺后会按像素长度重算已有测量；更换图像会清空当前测量。</li>
-          <li>统计默认采用 NanoMeasure 的上偏分组：2.5 落在 2.5–3.0 组。</li>
-          <li>测量结果会自动保存；更换设备前建议导出 CSV/TXT 备份。</li>
-        </ul>
       </PanelCard>
     </template>
 
@@ -1056,7 +1044,7 @@ onBeforeUnmount(() => {
       <EmptyState
         :icon="ImagePlus"
         title="载入一张 SEM/TEM 图像开始"
-        description="支持 PNG、JPEG、BMP、WebP。先画标尺，再测颗粒；也可以先载入内置示例图熟悉流程。"
+        description="支持 PNG、JPEG、BMP、WebP。先标定标尺，再测颗粒。"
       >
         <button type="button" class="btn btn--primary" @click="openPicker">选择图像</button>
         <button type="button" class="btn" @click="loadDemo">载入示例图</button>
@@ -1088,7 +1076,7 @@ onBeforeUnmount(() => {
               :class="{ 'is-active': mode === 'calibrate' }"
               @click="setMode('calibrate')"
             >
-              <Crosshair /> 标尺
+              <Crosshair /> 画标尺
             </button>
             <button
               type="button"
@@ -1097,7 +1085,7 @@ onBeforeUnmount(() => {
               :disabled="!canMeasure"
               @click="setMode('measure')"
             >
-              <CircleDot /> 测量
+              <CircleDot /> 画线测量
             </button>
             <button
               type="button"
@@ -1233,9 +1221,6 @@ onBeforeUnmount(() => {
             </tbody>
           </table>
         </div>
-        <p class="tiny dim" style="margin-top: 6px">
-          分组采用左闭右开区间，末组含上限；期望计数 = n × 拟合分布在该区间的概率。
-        </p>
       </PanelCard>
     </template>
 
@@ -1246,17 +1231,14 @@ onBeforeUnmount(() => {
     <template #download>
       <div class="btn-row">
         <button type="button" class="btn" :disabled="!measurements.length" @click="exportMeasurementCsv">
-          测量 CSV
+          导出测量 CSV
         </button>
-        <button type="button" class="btn" :disabled="!measurements.length" @click="exportHistogramCsv">分组 CSV</button>
-        <button type="button" class="btn" :disabled="!measurements.length" @click="exportReport">TXT 报告</button>
-        <button type="button" class="btn" :disabled="!measurements.length" @click="exportAnnotatedPng">标注 PNG</button>
-        <button type="button" class="btn" :disabled="!measurements.length" @click="exportHistogramPng">分布 PNG</button>
-        <button type="button" class="btn" :disabled="!measurements.length" @click="exportJson">工程 JSON</button>
+        <button type="button" class="btn" :disabled="!measurements.length" @click="exportHistogramCsv">导出分组 CSV</button>
+        <button type="button" class="btn" :disabled="!measurements.length" @click="exportReport">导出 TXT 报告</button>
+        <button type="button" class="btn" :disabled="!measurements.length" @click="exportAnnotatedPng">导出标注 PNG</button>
+        <button type="button" class="btn" :disabled="!measurements.length" @click="exportHistogramPng">导出分布 PNG</button>
+        <button type="button" class="btn" :disabled="!measurements.length" @click="exportJson">导出工程 JSON</button>
       </div>
-      <p class="section-note" style="margin-top: 8px">
-        CSV 带 UTF-8 BOM，可直接用 Excel / Origin 打开；TXT 同时包含逐颗数据与分组统计。
-      </p>
     </template>
 
     <template #copy>
@@ -1296,7 +1278,7 @@ onBeforeUnmount(() => {
   background: var(--surface-2);
   border: 1px solid var(--border-soft);
   color: var(--text-2);
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.5;
 }
 
@@ -1315,7 +1297,7 @@ onBeforeUnmount(() => {
 }
 
 .image-meta__name {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   color: var(--text);
   word-break: break-all;
@@ -1323,7 +1305,7 @@ onBeforeUnmount(() => {
 
 .image-meta__sub {
   margin-top: 2px;
-  font-size: 10px;
+  font-size: 12px;
   color: var(--text-3);
 }
 
@@ -1343,7 +1325,7 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: 8px;
   margin-top: 9px;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--text-2);
 }
 
@@ -1443,7 +1425,7 @@ onBeforeUnmount(() => {
 }
 
 .micro-stat__label {
-  font-size: 9.5px;
+  font-size: 11.5px;
   color: var(--text-3);
   letter-spacing: 0.03em;
 }
@@ -1456,7 +1438,7 @@ onBeforeUnmount(() => {
 }
 
 .micro-stat__unit {
-  font-size: 9.5px;
+  font-size: 11.5px;
   color: var(--text-3);
 }
 
@@ -1472,7 +1454,7 @@ onBeforeUnmount(() => {
   flex-direction: column;
   gap: 2px;
   margin-top: 8px;
-  font-size: 9.5px;
+  font-size: 11.5px;
   color: var(--text-3);
 }
 

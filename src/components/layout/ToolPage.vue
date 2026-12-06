@@ -1,9 +1,8 @@
 <script setup lang="ts">
 import { computed, useSlots } from 'vue'
-import { BookOpen, ChevronRight, LineChart } from 'lucide-vue-next'
+import { BookOpen } from 'lucide-vue-next'
 import ResultDrawer from '@/components/tool/ResultDrawer.vue'
 import ToolStateActions from '@/components/layout/ToolStateActions.vue'
-import { TOOL_GROUPS, tools } from '@/tools/registry'
 import type { DrawerState, ResultTab } from '@/components/tool/types'
 
 const props = withDefaults(
@@ -11,12 +10,10 @@ const props = withDefaults(
     toolId: string
     title: string
     subtitle?: string
-    /** Optional short status shown next to the page title. */
-    badge?: string
-    /** Wrap the chart slot in a titled panel. Disable when the page supplies its own. */
+    /** Wrap the chart slot in a panel. Disable when the page supplies its own. */
     chartFrame?: boolean
-    /** Optional override; otherwise derived from the tool registry. */
-    eyebrow?: string
+    /** Override when the left column should be shown or hidden. */
+    showOps?: boolean
     doc?: string
     resultTitle?: string
     resultTabs?: ResultTab[]
@@ -29,9 +26,8 @@ const props = withDefaults(
   }>(),
   {
     subtitle: '',
-    badge: '',
     chartFrame: true,
-    eyebrow: '',
+    showOps: undefined,
     doc: '',
     resultTitle: '结果',
     resultTabs: () => ['chart', 'text', 'download', 'copy'] as ResultTab[],
@@ -50,33 +46,19 @@ const drawerState = defineModel<DrawerState>('resultState', { default: 'closed' 
 
 const slots = useSlots()
 
-const meta = computed(() => tools.find((tool) => tool.id === props.toolId))
-const hasOps = computed(() => Boolean(slots.steps || slots.source || slots.config || slots.params || slots.more))
+const hasOps = computed(() =>
+  props.showOps === undefined
+    ? Boolean(slots.steps || slots.source || slots.config || slots.params || slots.more)
+    : props.showOps,
+)
 const hasPanel = computed(() => Boolean(slots.dashboard || slots.aside))
-const groupLabel = computed(() => {
-  if (!meta.value) return ''
-  return TOOL_GROUPS.find((group) => group.key === meta.value?.group)?.label ?? ''
-})
-
-const eyebrowText = computed(() => props.eyebrow || groupLabel.value)
 </script>
 
 <template>
   <div class="tool-page">
     <header class="tool-head">
       <div class="tool-head__left">
-        <nav class="tool-crumb" aria-label="面包屑">
-          <RouterLink to="/">工作台</RouterLink>
-          <ChevronRight aria-hidden="true" />
-          <span>{{ eyebrowText }}</span>
-          <ChevronRight aria-hidden="true" />
-          <span class="tool-crumb__current">{{ title }}</span>
-        </nav>
-
-        <div class="tool-head__title-row">
-          <h1 class="tool-head__title">{{ title }}</h1>
-          <span v-if="badge" class="tool-head__badge">{{ badge }}</span>
-        </div>
+        <h1 class="tool-head__title">{{ title }}</h1>
         <p v-if="subtitle" class="tool-head__subtitle">{{ subtitle }}</p>
       </div>
 
@@ -106,7 +88,6 @@ const eyebrowText = computed(() => props.eyebrow || groupLabel.value)
     </header>
 
     <div class="workspace" :class="{ 'no-ops': !hasOps, 'no-panel': !hasPanel }">
-      <!-- 左：操作与配置 -->
       <div v-if="hasOps" class="workspace__ops">
         <slot name="steps" />
         <slot name="source" />
@@ -121,15 +102,11 @@ const eyebrowText = computed(() => props.eyebrow || groupLabel.value)
         </details>
       </div>
 
-      <!-- 中：可视化与数据 -->
       <div class="workspace__view">
         <slot name="input" />
 
         <section v-if="slots.chart && drawerState === 'closed'" class="view-block">
           <div v-if="chartFrame" class="panel chart-shell">
-            <div class="panel__head">
-              <h2 class="panel__title"><LineChart /> 分析图谱</h2>
-            </div>
             <div class="panel__body chart-shell__body">
               <slot name="chart" />
             </div>
@@ -144,16 +121,11 @@ const eyebrowText = computed(() => props.eyebrow || groupLabel.value)
         </section>
       </div>
 
-      <!-- 右：结果仪表盘 -->
       <aside v-if="hasPanel" class="workspace__panel">
         <slot name="dashboard" />
         <slot name="aside" />
       </aside>
     </div>
-
-    <p v-if="slots.tips" class="tips-bar">
-      <slot name="tips" />
-    </p>
 
     <ResultDrawer v-model:state="drawerState" :title="resultTitle" :tabs="resultTabs">
       <template #chart><slot name="chart" /></template>
@@ -179,8 +151,10 @@ const eyebrowText = computed(() => props.eyebrow || groupLabel.value)
   align-items: flex-start;
   justify-content: space-between;
   gap: 24px;
-  flex-wrap: nowrap;
-  margin-bottom: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--border-soft);
 }
 
 .tool-head__left {
@@ -188,69 +162,20 @@ const eyebrowText = computed(() => props.eyebrow || groupLabel.value)
   min-width: 0;
 }
 
-.tool-crumb {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  flex-wrap: wrap;
-  font-size: 11.5px;
-  color: var(--text-3);
-}
-
-.tool-crumb a {
-  color: var(--text-3);
-  text-decoration: none;
-}
-
-.tool-crumb a:hover {
-  color: var(--accent);
-}
-
-.tool-crumb svg {
-  width: 12px;
-  height: 12px;
-  color: #a9b6c7;
-}
-
-.tool-crumb__current {
-  color: var(--text-2);
-}
-
-.tool-head__title-row {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  flex-wrap: wrap;
-  margin-top: 4px;
-}
-
 .tool-head__title {
-  font-size: 27px;
+  font-size: 26px;
   font-weight: 720;
-  line-height: 1.22;
-  letter-spacing: -0.03em;
+  line-height: 1.24;
+  letter-spacing: -0.025em;
   color: var(--text);
 }
 
-.tool-head__badge {
-  display: inline-flex;
-  align-items: center;
-  height: 24px;
-  padding: 0 10px;
-  border-radius: 7px;
-  background: var(--accent-soft);
-  color: var(--accent);
-  font-size: 11px;
-  font-weight: 600;
-  white-space: nowrap;
-}
-
 .tool-head__subtitle {
-  margin-top: 4px;
-  font-size: 12.5px;
-  line-height: 1.65;
+  margin-top: 6px;
+  font-size: 13.5px;
+  line-height: 1.7;
   color: var(--text-2);
-  max-width: 680px;
+  max-width: 760px;
 }
 
 .tool-head__actions {
@@ -259,22 +184,22 @@ const eyebrowText = computed(() => props.eyebrow || groupLabel.value)
   justify-content: flex-end;
   gap: 8px;
   flex-wrap: wrap;
-  flex: 0 1 640px;
+  flex: 0 1 680px;
   min-width: 0;
-  max-width: 640px;
+  max-width: 680px;
   margin-left: auto;
-  padding-top: 20px;
+  padding-top: 4px;
 }
 
 .tool-head__actions :deep(.btn--lg) {
   height: 36px;
   padding: 0 14px;
-  font-size: 12px;
+  font-size: 13px;
 }
 
 .tool-head__actions :deep(.el-button) {
   height: 36px;
-  font-size: 12px;
+  font-size: 13px;
 }
 
 .tool-head__actions :deep(.el-button--small) {
@@ -282,16 +207,16 @@ const eyebrowText = computed(() => props.eyebrow || groupLabel.value)
 }
 
 .doc-link {
-  display: inline-grid;
-  place-items: center;
-  width: 36px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   height: 36px;
-  padding: 0;
+  padding: 0 12px;
   border: 1px solid var(--border);
   border-radius: 8px;
   background: var(--surface);
   color: var(--text-2);
-  font-size: 12px;
+  font-size: 13px;
   text-decoration: none;
   transition:
     background var(--duration) var(--ease),
@@ -313,7 +238,7 @@ const eyebrowText = computed(() => props.eyebrow || groupLabel.value)
 }
 
 .doc-link__text {
-  display: none;
+  display: inline;
 }
 
 /* ---------------------------------------------------------------- workspace */
@@ -356,6 +281,11 @@ const eyebrowText = computed(() => props.eyebrow || groupLabel.value)
   scrollbar-width: thin;
 }
 
+.workspace__ops > *,
+.workspace__panel > * {
+  flex: 0 0 auto;
+}
+
 .view-block {
   display: flex;
   flex-direction: column;
@@ -367,19 +297,7 @@ const eyebrowText = computed(() => props.eyebrow || groupLabel.value)
 }
 
 .chart-shell__body {
-  padding: 12px 14px 12px;
-}
-
-/* Contextual hint spanning the whole workspace. */
-.tips-bar {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 14px 0 0;
-  padding: 2px 2px 0;
-  color: var(--text-3);
-  font-size: 11.5px;
-  line-height: 1.6;
+  padding: 14px 16px;
 }
 
 /* ---------------------------------------------------------------- more */
@@ -497,7 +415,6 @@ const eyebrowText = computed(() => props.eyebrow || groupLabel.value)
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .tool-crumb a,
   .more__summary::before {
     transition: none;
   }

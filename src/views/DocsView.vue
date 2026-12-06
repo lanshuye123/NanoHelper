@@ -34,8 +34,8 @@ async function loadDoc(doc: DocEntry) {
     await nextTick()
     window.scrollTo({ top: 0 })
     setActiveHeading()
-  } catch (e) {
-    error.value = e instanceof Error ? e.message : String(e)
+  } catch {
+    error.value = '这篇文档无法打开，请从左侧选择其他文档。'
   } finally {
     loading.value = false
   }
@@ -112,15 +112,12 @@ onBeforeUnmount(() => {
     <article v-if="current" class="docs-article">
       <header class="docs-head">
         <nav class="docs-crumb" aria-label="面包屑">
-          <RouterLink to="/">首页</RouterLink>
+          <RouterLink to="/">工作台</RouterLink>
           <span class="crumb-sep">/</span>
           <span>{{ section }}</span>
         </nav>
         <h1>{{ current.title }}</h1>
         <p>{{ current.description }}</p>
-        <div class="docs-meta">
-          <span class="chip chip--mono">{{ current.section }}/{{ current.slug }}</span>
-        </div>
       </header>
 
       <div v-if="loading" class="docs-loading">正在加载文档…</div>
@@ -339,7 +336,7 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 9.5px;
+  font-size: 11.5px;
   font-weight: 650;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -432,7 +429,7 @@ onBeforeUnmount(() => {
 }
 
 .docs-foot__link small {
-  font-size: 9px;
+  font-size: 11.5px;
   color: var(--text-3);
 }
 
@@ -461,7 +458,7 @@ onBeforeUnmount(() => {
 }
 
 .docs-toc__label {
-  font-size: 9px;
+  font-size: 11.5px;
   font-weight: 650;
   letter-spacing: 0.13em;
   text-transform: uppercase;
@@ -479,7 +476,7 @@ onBeforeUnmount(() => {
   text-align: left;
   color: var(--text-3);
   font-family: inherit;
-  font-size: 10.5px;
+  font-size: 12px;
   line-height: 1.45;
   cursor: pointer;
 }
@@ -495,7 +492,7 @@ onBeforeUnmount(() => {
 
 .docs-toc__item.is-sub {
   padding-left: 18px;
-  font-size: 10px;
+  font-size: 12px;
 }
 
 @media (max-width: 1340px) {

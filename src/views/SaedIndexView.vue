@@ -184,7 +184,7 @@ watch(
     sgError.value = ''
     if (!group) {
       ops.value = []
-      sgError.value = `未找到空间群 #${n}`
+      sgError.value = `未找到空间群 #${n}，请检查编号。`
       return
     }
     ops.value = toSymOps(group)
@@ -345,7 +345,7 @@ function runIndex() {
   hasRun.value = true
   const l = lattice.value
   if (!l) {
-    runError.value = '晶胞参数无效'
+    runError.value = '晶胞参数无效，请检查 a、b、c 与 α、β、γ。'
     candidates.value = []
     return
   }
@@ -420,7 +420,7 @@ async function copyReport() {
   <ToolPage
     tool-id="saed-index"
     title="SAED 指标化"
-    subtitle="从实验电子衍射图上量取两个斑点的 R 与夹角，反算 d 值并枚举满足晶带关系的 (hkl)₁/(hkl)₂ 与带轴，自动检查系统消光。"
+    subtitle="由两个斑点的 R 与夹角反算 d 值，枚举 hkl 与带轴。"
     doc="/docs/userguide/saed-index"
     v-model:result-state="drawer"
     result-title="SAED 指标化结果"
@@ -434,7 +434,7 @@ async function copyReport() {
     <template #run>
       <button type="button" class="btn btn--primary btn--lg" @click="runIndex"><ScanLine /> 开始指标化</button>
       <button type="button" class="btn" :disabled="!candidates.length" @click="drawer = 'half'">查看结果</button>
-      <button type="button" class="btn" :disabled="!candidates.length" @click="exportCsv"><Download /> CSV</button>
+      <button type="button" class="btn" :disabled="!candidates.length" @click="exportCsv"><Download /> 导出 CSV</button>
     </template>
 
     <template #source>
@@ -537,7 +537,6 @@ async function copyReport() {
           <NumberField v-model="knownD" label="标样 d" unit="Å" :min="0.001" :precision="5" />
         </div>
         <button type="button" class="btn btn--quiet" @click="calibrateFromKnown">用 R·d 标定 Lλ</button>
-        <p class="tiny dim">常用标样：Au (111) d=2.355 Å，Si (111) d=3.136 Å。</p>
       </PanelCard>
     </template>
 
@@ -549,7 +548,6 @@ async function copyReport() {
           <span class="chip">{{ sgMeta?.symbol ?? '—' }}</span>
         </div>
         <p v-if="sgError" class="tiny" style="color: var(--danger)">{{ sgError }}</p>
-        <p class="tiny dim">指标化时会用空间群全部对称操作排除系统消光；如只关心几何，可忽略 allowed 列。</p>
       </PanelCard>
     </template>
 
@@ -575,13 +573,13 @@ async function copyReport() {
           :max-r="maxR"
           :height="420"
           unit="Å⁻¹"
-          caption="橙色：R1/R2 测量方向；灰色：候选带轴的倒易点"
+          caption="橙色：R1/R2 测量方向。"
         />
         <div v-else class="small dim">运行指标化后显示候选叠加图。</div>
       </PanelCard>
 
       <PanelCard title="首选候选" :icon="Sparkles">
-        <div v-if="!selected" class="small dim">尚无候选。</div>
+        <div v-if="!selected" class="small dim">尚无候选；先运行指标化。</div>
         <template v-else>
           <div class="candidate-hero">
             <span class="candidate-hero__label">带轴</span>
@@ -615,13 +613,12 @@ async function copyReport() {
             <MathText tex="d = \frac{L\lambda}{R}" block />
             <MathText tex="[uvw] = g_1 \times g_2" block />
           </div>
-          <p class="tiny dim">带轴符号存在 ± 与等价方向；可结合样品倾转和已知物相进一步确认。</p>
         </template>
       </PanelCard>
     </div>
 
     <PanelCard v-if="hasRun" title="候选列表" :icon="Grid3x3" :hint="`${candidates.length} 个候选`">
-      <div v-if="!candidates.length" class="small dim">没有满足容差的候选。</div>
+      <div v-if="!candidates.length" class="small dim">没有满足容差的候选；可放宽容差或增大最大指数。</div>
       <div v-else class="table-wrap candidate-table">
         <table class="data">
           <thead>
@@ -717,7 +714,7 @@ async function copyReport() {
     <template #download>
       <div class="btn-row">
         <button type="button" class="btn" :disabled="!candidates.length" @click="exportCsv">
-          <Download /> 候选表 CSV
+          <Download /> 导出候选表 CSV
         </button>
       </div>
     </template>
@@ -749,7 +746,7 @@ async function copyReport() {
 }
 
 .metric__label {
-  font-size: 9.5px;
+  font-size: 11.5px;
   color: var(--text-3);
   white-space: nowrap;
   overflow: hidden;
@@ -763,7 +760,7 @@ async function copyReport() {
 }
 
 .metric__unit {
-  font-size: 9.5px;
+  font-size: 11.5px;
   color: var(--text-3);
 }
 
@@ -790,14 +787,14 @@ async function copyReport() {
   border-radius: var(--radius-sm);
   background: var(--surface-2);
   border: 1px solid var(--border-soft);
-  font-size: 10.5px;
+  font-size: 12px;
 }
 
 .kv-list {
   display: flex;
   flex-direction: column;
   gap: 5px;
-  font-size: 10.5px;
+  font-size: 12px;
 }
 
 .kv {
@@ -829,7 +826,7 @@ async function copyReport() {
 }
 
 .candidate-hero__label {
-  font-size: 10px;
+  font-size: 12px;
   color: var(--text-3);
 }
 

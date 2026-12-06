@@ -780,7 +780,6 @@ defineExpose({ reset, exportPNG })
       </div>
     </div>
     <div class="chart__foot">
-      <span class="chart__hint"> 滚轮缩放 X · Alt/⌘+滚轮缩放 Y · 拖拽平移 · 双击复位 </span>
       <span v-if="logY" class="chip tiny">log Y</span>
     </div>
   </div>

@@ -1,15 +1,14 @@
 <script setup lang="ts">
-import { ArrowLeft, Compass } from 'lucide-vue-next'
+import { ArrowLeft } from 'lucide-vue-next'
 </script>
 
 <template>
   <div class="page notfound">
     <div class="notfound__code mono">404</div>
-    <Compass class="notfound__icon" />
-    <h1>这个页面不在倒易空间里</h1>
+    <h1>页面不存在</h1>
     <p>链接可能已过期，或页面地址有误。</p>
     <div class="btn-row">
-      <el-button type="primary" @click="$router.push('/')"> <ArrowLeft class="btn-icon" /> 返回首页 </el-button>
+      <el-button type="primary" @click="$router.push('/')"> <ArrowLeft class="btn-icon" /> 返回工作台 </el-button>
       <el-button plain @click="$router.push('/docs/userguide/getting-started')">用户指南</el-button>
     </div>
   </div>
@@ -27,29 +26,22 @@ import { ArrowLeft, Compass } from 'lucide-vue-next'
 }
 
 .notfound__code {
-  font-size: 72px;
-  font-weight: 800;
+  font-size: 64px;
+  font-weight: 780;
   letter-spacing: -0.05em;
   line-height: 1;
   color: var(--accent);
-  opacity: 0.9;
-}
-
-.notfound__icon {
-  width: 26px;
-  height: 26px;
-  color: var(--text-3);
-  margin-top: 6px;
+  opacity: 0.88;
 }
 
 .notfound h1 {
-  font-size: 20px;
+  font-size: 22px;
   margin-top: 4px;
 }
 
 .notfound p {
   color: var(--text-3);
-  font-size: 12px;
+  font-size: 13px;
   margin-bottom: 8px;
 }
 

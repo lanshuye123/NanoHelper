@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { Atom, FileUp, FlaskConical, Grid3x3, Info, Layers, Pencil, ScanLine, Sparkles } from 'lucide-vue-next'
+import { Atom, FileUp, FlaskConical, Grid3x3, Info, Layers, Pencil, ScanLine } from 'lucide-vue-next'
 import ToolPage from '@/components/layout/ToolPage.vue'
 import type { DrawerState } from '@/components/tool/types'
 import PanelCard from '@/components/common/PanelCard.vue'
@@ -24,7 +24,7 @@ const fileInput = ref<HTMLInputElement | null>(null)
 const pasteOpen = ref(false)
 const pasteText = ref('')
 const loading = ref(false)
-const lastParse = ref<{ asymmetric: number; expanded: number; ops: number; source: string } | null>(null)
+const lastParse = ref<{ asymmetric: number; expanded: number; ops: number } | null>(null)
 
 const draft = useToolDraft({
   toolId: 'structure',
@@ -170,7 +170,6 @@ async function parseCif(text: string, name: string) {
       asymmetric: result.parsed.atoms.length,
       expanded: result.structure.atoms.length,
       ops: result.ops.length,
-      source: name,
     }
     if (result.warnings.length) ElMessage.warning(`已导入，但有 ${result.warnings.length} 条提示`)
     else ElMessage.success(`已导入 ${name}`)
@@ -234,7 +233,7 @@ const drawer = ref<DrawerState>('closed')
     <ToolPage
     tool-id="structure"
     title="晶体结构"
-    subtitle="从 CIF 读取晶胞、空间群与原子位点，按对称操作展开为完整晶胞，并检查密度、公式与低角反射。"
+    subtitle="导入 CIF，展开对称操作，查看晶胞内容与原子位点。"
     doc="/docs/userguide/structure"
     v-model:result-state="drawer"
     result-title="结构摘要"
@@ -260,12 +259,12 @@ const drawer = ref<DrawerState>('closed')
         <div class="drop-mini" @click="fileInput?.click()">
           <FileUp />
           <span>点击选择 .cif</span>
-          <small>支持晶胞参数、对称操作、_atom_site 坐标</small>
+          <small>支持常见 CIF 文件</small>
         </div>
         <input ref="fileInput" type="file" accept=".cif,.mcif,text/plain" hidden @change="onFile" />
         <div v-if="lastParse" class="parse-report mono">
           <div>非对称单元 {{ lastParse.asymmetric }} → 展开 {{ lastParse.expanded }} 原子</div>
-          <div>对称操作 {{ lastParse.ops }} 条 · {{ lastParse.source }}</div>
+          <div>对称操作 {{ lastParse.ops }} 条</div>
         </div>
       </PanelCard>
     </template>
@@ -306,7 +305,7 @@ const drawer = ref<DrawerState>('closed')
             @update:model-value="setCell(field.key, $event)"
           />
         </div>
-        <div class="cell-note tiny dim">修改参数会立即影响密度、d 值与 SAED/XRD 模拟（共享当前结构）。</div>
+        <div class="cell-note tiny dim">修改后，密度、d 值与 SAED/XRD 模拟会同步更新。</div>
       </PanelCard>
     </template>
 
@@ -339,23 +338,6 @@ const drawer = ref<DrawerState>('closed')
         <div v-for="warning in store.warnings" :key="warning" class="issue issue--warning">
           <span class="issue__icon" />
           <div>{{ warning }}</div>
-        </div>
-      </PanelCard>
-
-      <PanelCard title="下一步" :icon="Sparkles">
-        <div class="next-links">
-          <button class="next-link" type="button" @click="router.push('/crystal/saed')">
-            <ScanLine />
-            <span><b>带轴电子衍射</b><small>用当前结构计算 ZOLZ 斑点</small></span>
-          </button>
-          <button class="next-link" type="button" @click="router.push('/crystal/xrd')">
-            <Layers />
-            <span><b>XRD 理论谱</b><small>检查峰位与相对强度</small></span>
-          </button>
-          <button class="next-link" type="button" @click="router.push('/crystal/reciprocal')">
-            <Grid3x3 />
-            <span><b>倒易空间</b><small>d 值、夹角、晶带轴</small></span>
-          </button>
         </div>
       </PanelCard>
     </template>
@@ -413,9 +395,6 @@ const drawer = ref<DrawerState>('closed')
             >
           </div>
         </div>
-        <p class="tiny dim" style="margin-top: 8px">
-          所有参数由六个晶格参数实时计算；倒易空间采用晶体学约定（不含 2π）。
-        </p>
       </PanelCard>
 
       <PanelCard title="低角反射预览" :icon="Layers" hint="|h|,|k|,|l| ≤ 4">
@@ -487,7 +466,7 @@ const drawer = ref<DrawerState>('closed')
     <el-input v-model="pasteText" type="textarea" :rows="14" placeholder="data_..." />
     <template #footer>
       <el-button size="small" @click="pasteOpen = false">取消</el-button>
-      <el-button size="small" type="primary" :loading="loading" @click="importPaste">解析</el-button>
+      <el-button size="small" type="primary" :loading="loading" @click="importPaste">解析 CIF</el-button>
     </template>
   </el-dialog>
   </div>
@@ -534,7 +513,7 @@ const drawer = ref<DrawerState>('closed')
 }
 
 .drop-mini small {
-  font-size: 9.5px;
+  font-size: 11.5px;
   color: var(--text-3);
 }
 
@@ -544,7 +523,7 @@ const drawer = ref<DrawerState>('closed')
   border-radius: 5px;
   background: var(--surface-2);
   border: 1px solid var(--border-soft);
-  font-size: 9.5px;
+  font-size: 11.5px;
   line-height: 1.6;
   color: var(--text-3);
 }
@@ -580,20 +559,20 @@ const drawer = ref<DrawerState>('closed')
 }
 
 .preset-row__name {
-  font-size: 11px;
+  font-size: 12px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .preset-row__formula {
-  font-size: 9.5px;
+  font-size: 11.5px;
   color: var(--text-3);
 }
 
 .preset-row__sg {
   margin-left: auto;
-  font-size: 9px;
+  font-size: 11.5px;
   color: var(--text-3);
 }
 
@@ -619,7 +598,7 @@ const drawer = ref<DrawerState>('closed')
   display: flex;
   flex-direction: column;
   gap: 5px;
-  font-size: 10.5px;
+  font-size: 12px;
 }
 
 .kv {
@@ -700,7 +679,7 @@ const drawer = ref<DrawerState>('closed')
 }
 
 .next-link small {
-  font-size: 10px;
+  font-size: 12px;
   color: var(--text-3);
 }
 

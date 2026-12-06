@@ -2,13 +2,9 @@
 import { computed, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import {
-  ArrowRight,
   CheckCircle2,
   Download,
   FileJson,
-  FileOutput,
-  FlaskConical,
-  Layers,
   Table2,
   Upload,
 } from 'lucide-vue-next'
@@ -16,7 +12,6 @@ import ToolPage from '@/components/layout/ToolPage.vue'
 import type { DrawerState } from '@/components/tool/types'
 import PanelCard from '@/components/common/PanelCard.vue'
 import FileDrop from '@/components/common/FileDrop.vue'
-import EmptyState from '@/components/common/EmptyState.vue'
 import NumberField from '@/components/common/NumberField.vue'
 import SciChart, { type ChartSeries } from '@/components/chart/SciChart.vue'
 import { parseDif, exportDif, blockX, type DifFile, type DifExportOptions } from '@/core/io/dif'
@@ -122,7 +117,7 @@ function resetAll() {
 
 async function clearPage() {
   try {
-    await ElMessageBox.confirm('将清空已解析的 DIF、块选择、配方、导出设置和自动保存记录。确定继续？', '清空本页', {
+    await ElMessageBox.confirm('将清空已载入的 DIF、块选择、配方、导出设置和自动保存记录。确定继续？', '清空本页', {
       confirmButtonText: '清空',
       cancelButtonText: '取消',
       type: 'warning',
@@ -227,8 +222,8 @@ const previewLines = computed(() => {
 const stats = computed(() => {
   if (!dif.value) return []
   return [
-    { label: '曲线块', value: dif.value.blocks.length.toString(), unit: 'blocks' },
-    { label: '公共网格', value: exportResult.value?.gridSize?.toLocaleString() ?? '—', unit: 'pts' },
+    { label: '曲线块', value: dif.value.blocks.length.toString(), unit: '条' },
+    { label: '公共网格', value: exportResult.value?.gridSize?.toLocaleString() ?? '—', unit: '点' },
     {
       label: 'Rp',
       value: exportResult.value?.rFactor != null ? exportResult.value.rFactor.toFixed(2) : '—',
@@ -244,7 +239,7 @@ function loadDifText(text: string, name: string) {
     dif.value = parsed
     fileName.value = name
     selectedBlocks.value = parsed.blocks.map((b) => b.index)
-    ElMessage.success(`已解析 ${parsed.blocks.length} 个数据块`)
+    ElMessage.success(`已载入 ${parsed.blocks.length} 个曲线块`)
   } catch (error) {
     ElMessage.error(error instanceof Error ? error.message : String(error))
   }
@@ -331,8 +326,9 @@ const drawer = ref<DrawerState>('closed')
   <ToolPage
     tool-id="dif"
     title="DIF 转 XY"
-    subtitle="解析 Jade 拟合导出的 DIF 多曲线，合成公共网格，导出 Origin 可用的多列数据，并按配方反算坐标。"
+    subtitle="把 Jade 拟合导出的 DIF 拆成 Origin 可用的多列数据，并按配方反算坐标。"
     doc="/docs/userguide/dif-to-xy"
+    :chart-frame="false"
     v-model:result-state="drawer"
     result-title="Origin 多列数据"
     :saved-at="record.savedAt ?? draft.savedAt"
@@ -417,7 +413,7 @@ const drawer = ref<DrawerState>('closed')
             <el-switch v-model="headerComments" size="small" />
             写入注释表头
           </label>
-          <el-button type="primary" size="small" @click="exportTable">
+          <el-button type="primary" size="small" :disabled="!hasDif" @click="exportTable">
             <Download class="btn-icon" /> 导出 {{ exportAsCsv ? '.csv' : '.xy' }}
           </el-button>
         </div>
@@ -427,9 +423,6 @@ const drawer = ref<DrawerState>('closed')
 
     <template #more>
       <PanelCard title="配方反算" :icon="FileJson">
-        <p class="small muted" style="line-height: 1.6">
-          加载导入时导出的 <code>recipe.json</code>，把 Jade 归一化坐标还原为原始物理量。
-        </p>
         <div v-if="recipe" class="recipe-box">
           <div class="recipe-box__name">{{ recipe.name }}</div>
           <div v-if="recipe.mapping" class="mono recipe-box__map">{{ mappingSummary(recipe.mapping) }}</div>
@@ -463,37 +456,11 @@ const drawer = ref<DrawerState>('closed')
       <PanelCard title="拟合质量" :icon="CheckCircle2">
         <div v-if="exportResult?.rFactor != null" class="rwp">
           <div class="rwp__value mono">{{ exportResult.rFactor.toFixed(3) }}<span>%</span></div>
-          <div class="rwp__label">Rp = Σ|Yobs − Ycalc| / Σ|Yobs|</div>
-          <div class="rwp__hint">仅使用 Raw 与 Overall 曲线，不含权重；用于快速判断拟合是否合理。</div>
+          <div class="rwp__label">Rp</div>
         </div>
-        <div v-else class="small dim">没有同时包含 Raw 与 Overall 曲线，无法计算 Rp。</div>
-      </PanelCard>
-
-      <PanelCard title="Origin 操作" :icon="Layers">
-        <ol class="origin-steps">
-          <li>Origin → File → Import → CSV，选择导出的文件。</li>
-          <li>把 <code>X</code> 列设为 X（右键 → Set As → X）。</li>
-          <li>选中 <code>Raw</code> 与 <code>Overall</code>，Plot → Line+Symbol。</li>
-          <li><code>Diff</code> 列单独绘制，或用 B-D 作为真实差值。</li>
-          <li>若加载了配方，所有列已回到原始坐标，可直接与实验条件对应。</li>
-        </ol>
-      </PanelCard>
-
-      <PanelCard title="块说明" :icon="FileOutput">
-        <p class="small muted" style="line-height: 1.65">
-          Jade 的拟合峰块可能只覆盖局部角度范围。导出到公共网格时，区间外默认补 0； 切换为 NaN 可在 Origin 中留下断点。
-        </p>
+        <div v-else class="small dim">载入 DIF 后显示拟合质量。</div>
       </PanelCard>
     </template>
-
-    <EmptyState
-      v-if="!hasDif"
-      title="把 Jade 的拟合结果变成可绘图的数据"
-      description="拖入 .dif 文件，或载入 Jade 自带的 DEMO06 示例。解析器会识别 Raw、Background、Fitted Profile 与 Overall 等数据块。"
-    >
-      <button type="button" class="btn btn--primary" @click="loadSampleDif">载入 DEMO06</button>
-      <button type="button" class="btn" @click="$router.push('/docs/userguide/dif-to-xy')">阅读文档</button>
-    </EmptyState>
 
     <template #chart>
       <SciChart
@@ -522,10 +489,10 @@ const drawer = ref<DrawerState>('closed')
           下载 {{ exportAsCsv ? 'CSV' : 'XY' }}
         </button>
         <button type="button" class="btn" @click="$router.push('/docs/cookbook/rietveld-origin')">
-          Origin 绘图指南
+          查看 Origin 绘图指南
         </button>
       </div>
-      <p class="section-note">共 {{ exportResult?.gridSize ?? 0 }} 行；格式与小数位在「导出设置」中调整。</p>
+      <p class="section-note">共 {{ exportResult?.gridSize ?? 0 }} 行。</p>
     </template>
 
     <template #copy>
@@ -560,7 +527,7 @@ const drawer = ref<DrawerState>('closed')
 
 .file-info__meta {
   margin-top: 3px;
-  font-size: 9.5px;
+  font-size: 11.5px;
   color: var(--text-3);
   word-break: break-all;
 }
@@ -607,7 +574,7 @@ const drawer = ref<DrawerState>('closed')
 }
 
 .block-name {
-  font-size: 10.5px;
+  font-size: 12px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -615,14 +582,14 @@ const drawer = ref<DrawerState>('closed')
 
 .block-meta {
   margin-left: auto;
-  font-size: 9px;
+  font-size: 11.5px;
   color: var(--text-3);
   flex: 0 0 auto;
 }
 
 .block-hint {
   margin-top: 3px;
-  font-size: 9px;
+  font-size: 11.5px;
   color: var(--text-3);
 }
 
@@ -638,14 +605,14 @@ const drawer = ref<DrawerState>('closed')
 }
 
 .recipe-box__name {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   color: var(--text);
   word-break: break-all;
 }
 
 .recipe-box__map {
-  font-size: 9.5px;
+  font-size: 11.5px;
   color: var(--text-2);
   word-break: break-all;
 }
@@ -660,7 +627,7 @@ const drawer = ref<DrawerState>('closed')
   border: 1px dashed var(--border-strong);
   border-radius: 6px;
   color: var(--text-3);
-  font-size: 11px;
+  font-size: 12px;
   cursor: pointer;
 }
 
@@ -695,13 +662,13 @@ const drawer = ref<DrawerState>('closed')
 }
 
 .rwp__label {
-  font-size: 10px;
+  font-size: 12px;
   color: var(--text-3);
 }
 
 .rwp__hint {
   margin-top: 7px;
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1.55;
   color: var(--text-3);
 }
@@ -712,13 +679,13 @@ const drawer = ref<DrawerState>('closed')
   display: flex;
   flex-direction: column;
   gap: 5px;
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.55;
   color: var(--text-2);
 }
 
 .origin-steps code {
-  font-size: 10px;
+  font-size: 12px;
 }
 
 .dif-sample {
@@ -727,7 +694,7 @@ const drawer = ref<DrawerState>('closed')
   border-radius: 6px;
   border: 1px solid var(--border);
   background: var(--code-bg);
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1.65;
   color: var(--text-2);
   overflow-x: auto;
@@ -741,7 +708,7 @@ const drawer = ref<DrawerState>('closed')
   border-radius: 6px;
   border: 1px solid var(--border);
   background: var(--code-bg);
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1.6;
   color: var(--text-2);
 }

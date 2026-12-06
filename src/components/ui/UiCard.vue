@@ -69,7 +69,7 @@ withDefaults(
   align-items: center;
   gap: 8px;
   margin: 0;
-  font-size: 13.5px;
+  font-size: 14.5px;
   font-weight: 650;
   letter-spacing: 0;
   color: var(--text);
@@ -82,7 +82,7 @@ withDefaults(
 }
 
 .ui-card__hint {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 400;
   color: var(--text-3);
 }

@@ -2,12 +2,11 @@
 import { computed, reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { Calculator, Grid3x3, Info, Ruler, ScanLine, Sparkles } from 'lucide-vue-next'
+import { Grid3x3, Info, Ruler, ScanLine, Sparkles } from 'lucide-vue-next'
 import ToolPage from '@/components/layout/ToolPage.vue'
 import type { DrawerState } from '@/components/tool/types'
 import PanelCard from '@/components/common/PanelCard.vue'
 import NumberField from '@/components/common/NumberField.vue'
-import MathText from '@/components/common/MathText.vue'
 import DiffractionCanvas, { type DiffractionPoint } from '@/components/chart/DiffractionCanvas.vue'
 import {
   buildLattice,
@@ -359,7 +358,7 @@ const drawer = ref<DrawerState>('closed')
   <ToolPage
     tool-id="reciprocal"
     title="倒易空间计算"
-    subtitle="从六个晶格参数出发，计算 d 值、晶面/晶向夹角、晶带轴与二维倒易面，并直接送入 SAED 模拟。"
+    subtitle="计算 d 值、晶面与晶向夹角、晶带轴，查看二维倒易面。"
     doc="/docs/userguide/reciprocal"
     v-model:result-state="drawer"
     result-title="计算结果"
@@ -466,7 +465,7 @@ const drawer = ref<DrawerState>('closed')
             <el-button size="small" @click="setSelectedAs('zone')">设为带轴</el-button>
           </div>
         </div>
-        <div v-else class="small dim">点击左侧 d 值表中的一行，或直接编辑晶面指数。</div>
+        <div v-else class="small dim">尚未选中反射。点击 d 值表中的一行，或直接编辑晶面指数。</div>
       </PanelCard>
 
       <PanelCard v-if="basis" title="二维基矢" :icon="Grid3x3">
@@ -491,22 +490,6 @@ const drawer = ref<DrawerState>('closed')
           </div>
           <div class="kv">
             <span>带轴</span><span>{{ formatZone(basis.zone) }}</span>
-          </div>
-        </div>
-        <p class="tiny dim" style="margin-top: 8px">
-          基矢经二维格点约化，等价于笔记中「取倒数 → 最小整数比 → 过原点」的步骤，但自动处理含 0 的带轴。
-        </p>
-      </PanelCard>
-
-      <PanelCard title="课程公式" :icon="Calculator">
-        <div class="formula-mini">
-          <div>
-            <span class="field__label">晶面间距</span>
-            <MathText :tex="'1/d^2 = h^2a^{*2}+k^2b^{*2}+l^2c^{*2}+2hk\\,a^*b^*\\cos\\gamma^*+\\cdots'" :block="true" />
-          </div>
-          <div>
-            <span class="field__label">晶带方程</span>
-            <MathText :tex="'hu+kv+lw=0'" :block="true" />
           </div>
         </div>
       </PanelCard>
@@ -568,7 +551,6 @@ const drawer = ref<DrawerState>('closed')
         <div class="angle-result">
           <span class="angle-result__label">两晶面夹角</span>
           <span class="angle-result__value mono">{{ planeResult?.angle.toFixed(4) }}°</span>
-          <span class="tiny dim">等于两倒易矢量 / 两晶面法向的夹角</span>
         </div>
 
         <div class="divider" />
@@ -643,7 +625,7 @@ const drawer = ref<DrawerState>('closed')
         :height="420"
         :caption="`带轴 ${formatZone(zoneVec)} · 半径 ${maxG.toFixed(2)} Å⁻¹`"
       />
-      <p v-else class="section-note">请先输入有效的带轴指数。</p>
+      <p v-else class="section-note">带轴指数无效，无法显示倒易面。请输入不全为零的整数带轴 u、v、w。</p>
     </template>
 
     <template #text>
@@ -700,7 +682,7 @@ const drawer = ref<DrawerState>('closed')
 }
 
 .plane-box__title {
-  font-size: 10px;
+  font-size: 12px;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--text-3);
@@ -709,7 +691,7 @@ const drawer = ref<DrawerState>('closed')
 
 .plane-box__result {
   margin-top: 6px;
-  font-size: 10.5px;
+  font-size: 12px;
   color: var(--accent);
 }
 
@@ -726,7 +708,7 @@ const drawer = ref<DrawerState>('closed')
 }
 
 .angle-result__label {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--text-2);
 }
 
@@ -741,7 +723,7 @@ const drawer = ref<DrawerState>('closed')
   gap: 16px;
   flex-wrap: wrap;
   margin-top: 9px;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--text-2);
 }
 
@@ -761,7 +743,7 @@ const drawer = ref<DrawerState>('closed')
 }
 
 .zone-box__label {
-  font-size: 10px;
+  font-size: 12px;
   color: var(--text-3);
 }
 
@@ -803,7 +785,7 @@ const drawer = ref<DrawerState>('closed')
   flex-direction: column;
   gap: 3px;
   margin-top: 5px;
-  font-size: 10.5px;
+  font-size: 12px;
   color: var(--text-2);
 }
 
@@ -811,7 +793,7 @@ const drawer = ref<DrawerState>('closed')
   display: flex;
   flex-direction: column;
   gap: 5px;
-  font-size: 10.5px;
+  font-size: 12px;
 }
 
 .kv {
@@ -830,7 +812,7 @@ const drawer = ref<DrawerState>('closed')
   display: flex;
   flex-wrap: wrap;
   gap: 6px 12px;
-  font-size: 10px;
+  font-size: 12px;
   color: var(--text-3);
 }
 

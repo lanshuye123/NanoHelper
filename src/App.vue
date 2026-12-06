@@ -4,7 +4,6 @@ import { useRoute } from 'vue-router'
 import AppSidebar from '@/components/layout/AppSidebar.vue'
 import AppTopbar from '@/components/layout/AppTopbar.vue'
 import CommandPalette from '@/components/layout/CommandPalette.vue'
-import StatusBar from '@/components/layout/StatusBar.vue'
 import { useSettingsStore } from '@/stores/settings'
 import { useProjectStore } from '@/stores/project'
 
@@ -33,22 +32,12 @@ watch(
     <div class="app-body">
       <AppSidebar v-if="!isHome" />
       <main class="app-content" :class="{ 'is-home': isHome }">
-        <div v-if="isHome" class="app-deco" aria-hidden="true">
-          <svg viewBox="0 0 240 240" class="app-deco__shape">
-            <path d="M120 14 L214 68 L214 172 L120 226 L26 172 L26 68 Z" />
-            <path d="M120 68 L167 95 L167 145 L120 172 L73 145 L73 95 Z" />
-            <path d="M26 68 L73 95 M214 68 L167 95 M120 14 L120 68" />
-          </svg>
-        </div>
         <RouterView v-slot="{ Component, route: currentRoute }">
-          <Transition name="page" mode="out-in">
-            <component :is="Component" :key="currentRoute.path" />
-          </Transition>
+          <component :is="Component" :key="currentRoute.path" />
         </RouterView>
       </main>
     </div>
 
-    <StatusBar v-if="isHome" />
     <CommandPalette />
     <div v-if="settings.mobileNavOpen" class="nav-overlay" @click="settings.mobileNavOpen = false" />
   </div>
@@ -83,26 +72,6 @@ watch(
   scrollbar-gutter: stable;
 }
 
-.app-deco {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  overflow: hidden;
-  z-index: 0;
-}
-
-.app-deco__shape {
-  position: absolute;
-  right: -60px;
-  bottom: -70px;
-  width: 420px;
-  height: 420px;
-  fill: none;
-  stroke: var(--accent);
-  stroke-width: 0.6;
-  opacity: 0.06;
-}
-
 .app-main {
   position: relative;
   z-index: 1;
@@ -120,26 +89,9 @@ watch(
   background: var(--overlay);
 }
 
-.page-enter-active,
-.page-leave-active {
-  transition: opacity var(--duration) var(--ease);
-}
-
-.page-enter-from,
-.page-leave-to {
-  opacity: 0;
-}
-
 @media (max-width: 900px) {
   .app-content {
     background: var(--workspace);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .page-enter-active,
-  .page-leave-active {
-    transition: none;
   }
 }
 </style>

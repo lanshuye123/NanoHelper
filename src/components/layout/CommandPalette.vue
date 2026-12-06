@@ -50,8 +50,8 @@ function toEntry(action: PaletteAction): Entry {
 const globalActions = computed<Entry[]>(() => [
   {
     id: 'action-home',
-    label: '返回首页',
-    description: '工具总览与最近使用',
+    label: '返回工作台',
+    description: '工具总览',
     kind: 'action',
     run: () => {
       void router.push('/')
@@ -185,14 +185,14 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onWindowKeydown))
   <Teleport to="body">
     <Transition name="palette">
       <div v-if="open" class="palette-backdrop" @mousedown.self="closeSearch">
-        <section class="palette" role="dialog" aria-modal="true" aria-label="命令面板">
+        <section class="palette" role="dialog" aria-modal="true" aria-label="搜索">
           <div class="palette__input">
             <Search />
             <input
               ref="inputRef"
               v-model="query"
               type="search"
-              placeholder="搜索工具、文档，或执行操作…"
+              placeholder="搜索工具、文档或操作"
               autocomplete="off"
               spellcheck="false"
               aria-label="搜索工具、文档或操作"
@@ -204,7 +204,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onWindowKeydown))
           </div>
 
           <div id="palette-results" ref="listRef" class="palette__list" role="listbox" aria-label="结果">
-            <p v-if="!results.length" class="palette__empty">没有匹配项</p>
+            <p v-if="!results.length" class="palette__empty">没有找到匹配的内容</p>
             <button
               v-for="(entry, index) in results"
               :id="`palette-item-${index}`"
@@ -231,9 +231,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onWindowKeydown))
 
           <footer class="palette__foot">
             <span><kbd class="kbd">↑</kbd><kbd class="kbd">↓</kbd> 选择</span>
-            <span><CornerDownLeft class="palette__enter" /> 执行</span>
-            <span class="spacer" />
-            <span>{{ results.length }} 项</span>
+            <span><CornerDownLeft class="palette__enter" /> 打开</span>
           </footer>
         </section>
       </div>

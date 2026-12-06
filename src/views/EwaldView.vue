@@ -6,7 +6,6 @@ import ToolPage from '@/components/layout/ToolPage.vue'
 import type { DrawerState } from '@/components/tool/types'
 import PanelCard from '@/components/common/PanelCard.vue'
 import NumberField from '@/components/common/NumberField.vue'
-import MathText from '@/components/common/MathText.vue'
 import EwaldCanvas from '@/components/chart/EwaldCanvas.vue'
 import StructurePicker from '@/components/structure/StructurePicker.vue'
 import {
@@ -208,7 +207,7 @@ function exportPng() {
   <ToolPage
     tool-id="ewald"
     title="艾瓦德球与劳厄带"
-    subtitle="把倒易点阵、艾瓦德球、ZOLZ/HOLZ 与激发误差放在同一张图上，比较 X 射线与电子衍射的几何差异。"
+    subtitle="在同一张图上查看倒易点阵、艾瓦德球、ZOLZ/HOLZ 与激发误差。"
     doc="/docs/userguide/ewald"
     v-model:result-state="drawer"
     result-title="艾瓦德球"
@@ -222,8 +221,8 @@ function exportPng() {
       <button type="button" class="btn btn--primary btn--lg" :disabled="!geometry" @click="drawer = 'half'">
         查看几何图
       </button>
-      <button type="button" class="btn" :disabled="!geometry" @click="exportPng"><ImageDown /> PNG</button>
-      <button type="button" class="btn" :disabled="!geometry" @click="exportCsv"><Download /> CSV</button>
+      <button type="button" class="btn" :disabled="!geometry" @click="exportPng"><ImageDown /> 导出 PNG</button>
+      <button type="button" class="btn" :disabled="!geometry" @click="exportCsv"><Download /> 导出 CSV</button>
     </template>
 
     <template #params>
@@ -282,9 +281,6 @@ function exportPng() {
           <div class="kv"><span>Cu Kα1</span><span>{{ comparison.xray.toFixed(5) }} Å</span></div>
           <div class="kv"><span>曲率比</span><span>≈ {{ comparison.ratio.toFixed(1) }}×</span></div>
         </div>
-        <p class="tiny dim" style="margin-top: 7px">
-          同一 |g| 下，X 射线的艾瓦德球曲率远大于电子衍射，因此粉末衍射需要大量晶粒取向才能覆盖倒易球壳。
-        </p>
       </PanelCard>
     </template>
 
@@ -302,26 +298,11 @@ function exportPng() {
         </div>
         <p v-else class="small dim">在结果表格中点击一行，查看该倒易点的几何量。</p>
       </PanelCard>
-
-      <PanelCard title="读图提示" :icon="Sparkles">
-        <ul class="tips">
-          <li>水平方向是倒易面内的径向距离 r，竖直方向是沿带轴法向的 z。</li>
-          <li>ZOLZ 落在 z = 0；HOLZ N 对应 z = N / |R<sub>uvw</sub>|。</li>
-          <li>橙色点表示在当前厚度模型下与艾瓦德球相截；竖线是倒易杆。</li>
-          <li>运动学几何模型，不包含动力学散射、倾转与 HOLZ 线细节。</li>
-        </ul>
-      </PanelCard>
-
-    <PanelCard title="几何关系" :icon="Sparkles">
-      <MathText tex="s = \dfrac{x^2 + y^2 + z^2 + 2kz}{2k},\quad k = \dfrac{1}{\lambda}" block />
-      <p class="small muted" style="margin-top: 8px">
-        其中 z 沿带轴法向，x、y 在倒易面内；ZOLZ 满足 h·u + k·v + l·w = 0。样品厚度 t 把倒易点拉长成半长
-        1/(2t) 的倒易杆，|s| 小于该值时视为相截。
-      </p>
-    </PanelCard>
     </template>
 
-    <p v-if="result.error" class="field-error" aria-live="polite">{{ result.error }}</p>
+    <p v-if="result.error" class="field-error" aria-live="polite">
+      计算未完成：{{ result.error }}。请检查带轴与入射条件后重试。
+    </p>
 
     <template #chart>
       <EwaldCanvas
@@ -389,7 +370,6 @@ function exportPng() {
         <button type="button" class="btn" :disabled="!geometry" @click="exportPng"><ImageDown /> 导出 PNG</button>
         <button type="button" class="btn" :disabled="!geometry" @click="exportCsv"><Download /> 导出 CSV</button>
       </div>
-      <p class="section-note">CSV 含 hkl、d、|g|、劳厄带 N 与激发误差 s，可直接进 Origin。</p>
     </template>
 
     <template #copy>
@@ -419,7 +399,7 @@ function exportPng() {
 }
 
 .ewald-stat__label {
-  font-size: 10px;
+  font-size: 12px;
   color: var(--text-3);
 }
 
@@ -430,7 +410,7 @@ function exportPng() {
 }
 
 .ewald-stat__value span {
-  font-size: 10px;
+  font-size: 12px;
   color: var(--text-3);
 }
 
@@ -445,7 +425,7 @@ function exportPng() {
   flex-direction: column;
   gap: 4px;
   margin-top: 5px;
-  font-size: 10.5px;
+  font-size: 12px;
 }
 
 .kv {

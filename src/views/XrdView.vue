@@ -2,14 +2,11 @@
 import { computed, ref, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import {
-  ArrowRight,
-  Download,
   FlaskConical,
   LineChart,
   Plus,
   Ruler,
   Sparkles,
-  Table2,
   Trash2,
   TrendingUp,
 } from 'lucide-vue-next'
@@ -47,7 +44,6 @@ const scaleTo = ref(10000)
 const zeroShift = ref(0)
 const rotations = ref<number[][][]>([])
 const overlay = ref(false)
-const selectedReflection = ref<string | null>(null)
 
 const whPeaks = ref<Array<{ twoTheta: number; fwhm: number }>>([
   { twoTheta: 25.3, fwhm: 0.42 },
@@ -292,6 +288,7 @@ async function copyPeaks() {
 }
 
 const drawer = ref<DrawerState>('closed')
+const chartTab = ref<'pattern' | 'wh'>('pattern')
 
 const draft = useToolDraft({
   toolId: 'xrd',
@@ -385,7 +382,7 @@ async function clearPage() {
   <ToolPage
     tool-id="xrd"
     title="XRD 模拟与分析"
-    subtitle="由晶体结构计算理论粉末衍射谱：2θ、多重度、洛伦兹-偏振因子与峰型，并扩展到 Scherrer 与 Williamson–Hall 分析。"
+    subtitle="计算理论粉末衍射谱与峰表，分析晶粒尺寸和微应变。"
     doc="/docs/userguide/xrd"
     v-model:result-state="drawer"
     result-title="理论谱与峰表"
@@ -459,7 +456,7 @@ async function clearPage() {
             <NumberField v-model="background" label="常数背底" :min="0" />
             <NumberField v-model="zeroShift" label="零点偏移" unit="°" :precision="4" />
           </div>
-          <NumberField v-model="scaleTo" label="归一化最大强度" :min="1" hint="导出 Jade 时通常取 10000" />
+          <NumberField v-model="scaleTo" label="归一化最大强度" :min="1" hint="Jade 常用 10000" />
           <label v-if="canOverlay" class="inline small muted">
             <el-switch v-model="overlay" size="small" />
             叠加当前实验数据
@@ -469,13 +466,7 @@ async function clearPage() {
     </template>
 
     <template #aside>
-      <PanelCard title="峰信息" :icon="Sparkles">
-        <div v-if="selectedReflection">
-          <div class="mono" style="font-size: 18px; color: var(--accent)">{{ selectedReflection }}</div>
-          <div class="small dim" style="margin-top: 3px">在峰表中点击其他行可切换</div>
-        </div>
-        <div v-else class="small dim">点击峰表中的一行查看指标。</div>
-        <div class="divider" />
+      <PanelCard title="当前结构" :icon="Sparkles">
         <div class="kv-list mono">
           <div class="kv">
             <span>结构</span><span>{{ structureStore.label }}</span>
@@ -498,7 +489,6 @@ async function clearPage() {
           <span class="size-result__value mono">{{ Number.isFinite(scherrer) ? scherrer.toFixed(2) : '—' }}</span>
           <span class="size-result__unit">nm</span>
         </div>
-        <p class="tiny dim">D = Kλ / (β cosθ)，K = 0.9，β 取弧度；未扣除仪器展宽。</p>
       </PanelCard>
 
       <PanelCard title="Williamson–Hall" :icon="TrendingUp">
@@ -532,40 +522,43 @@ async function clearPage() {
           </div>
         </div>
       </PanelCard>
-
-      <PanelCard title="导出" :icon="Download">
-        <div class="btn-row">
-          <el-button size="small" type="primary" :disabled="!pattern" @click="exportXy">
-            <Download class="btn-icon" /> .xy
-          </el-button>
-          <el-button size="small" :disabled="!pattern" @click="exportCsv"> <Table2 class="btn-icon" /> 峰表 </el-button>
-        </div>
-        <p class="tiny dim" style="margin-top: 7px">
-          导出的 XY 可直接在 Jade 中打开；若叠加了实验数据，可在 Origin 中对比。
-        </p>
-      </PanelCard>
     </template>
 
     <p v-if="result.error" class="field-error" aria-live="polite">{{ result.error }}</p>
 
     <template #chart>
+      <div class="chart-switch">
+        <div class="segmented" role="tablist" aria-label="图表">
+          <button
+            type="button"
+            class="segmented__btn"
+            :aria-selected="chartTab === 'pattern'"
+            @click="chartTab = 'pattern'"
+          >
+            衍射谱
+          </button>
+          <button type="button" class="segmented__btn" :aria-selected="chartTab === 'wh'" @click="chartTab = 'wh'">
+            Williamson–Hall
+          </button>
+        </div>
+      </div>
       <SciChart
-        v-if="pattern"
+        v-if="pattern && chartTab === 'pattern'"
         :series="chartSeries"
         x-label="2θ"
         x-unit="°"
         y-label="Counts"
         y-unit="counts"
-        :height="380"
+        :height="420"
         :markers="markers"
       />
       <SciChart
-        v-if="pattern"
+        v-if="pattern && chartTab === 'wh'"
         :series="whSeries"
         x-label="sin θ"
         y-label="β cos θ"
         y-unit="rad"
-        :height="260"
+        :height="420"
         :show-legend="true"
         :include-zero="false"
       />
@@ -585,7 +578,6 @@ async function clearPage() {
         <button type="button" class="btn" :disabled="!pattern" @click="exportXy">导出 .xy</button>
         <button type="button" class="btn" :disabled="!pattern" @click="exportCsv">导出峰表 CSV</button>
       </div>
-      <p class="section-note">.xy 可直接在 Jade 中打开；叠加了实验数据时可在 Origin 对比。</p>
     </template>
 
     <template #copy>
@@ -602,6 +594,12 @@ async function clearPage() {
   width: 13px;
   height: 13px;
   margin-right: 3px;
+}
+
+.chart-switch {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 10px;
 }
 
 .xrd-stats {
@@ -637,7 +635,7 @@ async function clearPage() {
 }
 
 .size-result__unit {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--text-3);
 }
 
@@ -655,7 +653,7 @@ async function clearPage() {
 }
 
 .wh-row--head {
-  font-size: 9.5px;
+  font-size: 11.5px;
   color: var(--text-3);
   letter-spacing: 0.04em;
 }
@@ -668,7 +666,7 @@ async function clearPage() {
   border: 1px solid var(--border);
   background: var(--surface-2);
   color: var(--text);
-  font-size: 10.5px;
+  font-size: 12px;
   outline: none;
 }
 
@@ -707,7 +705,7 @@ async function clearPage() {
   border-radius: 6px;
   background: var(--surface-2);
   border: 1px solid var(--border-soft);
-  font-size: 10.5px;
+  font-size: 12px;
 }
 
 .wh-result .kv {
@@ -724,7 +722,7 @@ async function clearPage() {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  font-size: 10.5px;
+  font-size: 12px;
 }
 
 .kv {

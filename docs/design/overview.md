@@ -123,7 +123,7 @@ DIF 反算与 Origin 导出，避免学生在 Jade 的「归一化坐标」和�
 
 ```
 /                             首页（快速开始、最近工程、模块卡片、学习路径）
-/data/import                  导入与预处理（核心工作台）
+/data/import                  XRD 数据预处理（核心工作台）
 /data/jade                    Jade 导出与兼容性检查
 /data/dif                     DIF → XY / Origin 导出
 /crystal/reciprocal           倒易空间计算（d 值、夹角、带轴、2D 倒易面）

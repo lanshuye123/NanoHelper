@@ -16,7 +16,6 @@ import {
   GitBranch,
   Grid3x3,
   FolderOpen,
-  Lightbulb,
   LineChart,
   Map,
   Minus,
@@ -137,7 +136,7 @@ const stats = computed(() => {
   const range = project.derivedRange
   if (!range) return null
   return [
-    { label: '数据点', value: range.points.toLocaleString(), unit: 'pts' },
+    { label: '数据点', value: range.points.toLocaleString(), unit: '个' },
     {
       label: 'X 范围',
       value: `${range.xMin.toFixed(2)} – ${range.xMax.toFixed(2)}`,
@@ -320,8 +319,6 @@ const peaks = computed(() => {
 
 const topPeaks = computed(() => peaks.value.slice(0, 5))
 
-const sourceBadge = computed(() => (project.source?.format === '示例数据' ? '示例数据' : ''))
-
 function openSummary() {
   if (hasData.value) drawer.value = 'half'
 }
@@ -440,7 +437,7 @@ async function handleFiles(files: File[]) {
 
 function applyImport(result: ImportResult) {
   if (!result.pattern) {
-    ElMessage.error('未能从文件中解析出数据')
+    ElMessage.error('文件里没有可用的数据。请确认文件包含 X 与 Y 两列后重新导入。')
     return
   }
   pending.value = result.kind === 'table' ? result : null
@@ -571,8 +568,7 @@ async function openProject(files: File[]) {
     <ToolPage
       tool-id="data-import"
       title="XRD 数据预处理"
-      subtitle="导入数据、调整参数、进行背景扣除与平滑处理，生成处理后的衍射图谱。"
-      :badge="sourceBadge"
+      subtitle="导入谱图，裁剪、平滑、扣背底，再导出 Jade 可读的两列数据。"
       :chart-frame="false"
       doc="/docs/userguide/data-import"
       v-model:result-state="drawer"
@@ -590,7 +586,7 @@ async function openProject(files: File[]) {
         </button>
         <button type="button" class="btn" :disabled="!hasData" @click="saveProject"><Save /> 保存工程</button>
         <button type="button" class="btn btn--primary" :disabled="!hasData" @click="goJade">
-          <Download /> 导出结果
+          <Download /> 导出到 Jade
         </button>
       </template>
 
@@ -614,7 +610,6 @@ async function openProject(files: File[]) {
                     <span class="flow__label">数据导入</span>
                     <span class="flow__sub">{{ project.source?.fileName ?? '拖入文件或选择示例' }}</span>
                   </span>
-                  <span class="flow__state">{{ hasData ? '已处理' : '待导入' }}</span>
                   <ChevronRight class="flow__arrow" />
                 </button>
               </li>
@@ -632,9 +627,6 @@ async function openProject(files: File[]) {
                   <span class="flow__main">
                     <span class="flow__label">{{ stepLabel(step) }}</span>
                     <span class="flow__sub">{{ step.enabled ? '已应用' : '未开启' }}</span>
-                  </span>
-                  <span class="flow__state" :class="{ 'is-done': step.enabled }">
-                    {{ step.enabled ? '已处理' : '未处理' }}
                   </span>
                   <ChevronRight class="flow__arrow" />
                 </button>
@@ -701,7 +693,7 @@ async function openProject(files: File[]) {
             <div v-if="project.source" class="source-line">
               <span class="source-line__name">{{ project.source.name }}</span>
               <span class="tag mono">{{ project.source.format ?? '数据' }}</span>
-              <span v-if="project.range" class="tag mono">{{ project.range.points.toLocaleString() }} pts</span>
+              <span v-if="project.range" class="tag mono">{{ project.range.points.toLocaleString() }} 个点</span>
             </div>
 
             <dl v-if="headerFields.length" class="header-fields" aria-label="文件表头">
@@ -715,21 +707,17 @@ async function openProject(files: File[]) {
               v-if="!hasData"
               accept=".csv,.tsv,.txt,.xy,.dat,.dif,.xrdml,.uxd,.asc"
               title="拖入数据文件，或点击选择"
-              hint="CSV / TSV / TXT / XY / DAT / DIF / XRDML / UXD"
+              hint="CSV、TXT、XY、DIF、XRDML"
               @files="handleFiles"
             />
 
             <div class="source-actions">
               <button type="button" class="btn btn--quiet" @click="pasteOpen = true">
-                <ClipboardPaste /> 粘贴文本
-              </button>
-              <button type="button" class="btn btn--quiet" :disabled="!project.hasData" @click="saveProject">
-                <Save /> 保存工程
+                <ClipboardPaste /> 粘贴数据
               </button>
               <button type="button" class="btn btn--quiet" @click="projectInput?.click()">
                 <FolderOpen /> 打开工程
               </button>
-              <button type="button" class="btn btn--quiet" :disabled="!project.hasData" @click="clearData">清空</button>
             </div>
 
             <input
@@ -751,9 +739,7 @@ async function openProject(files: File[]) {
               :open="samplesOpen"
               @toggle="samplesOpen = ($event.target as HTMLDetailsElement).open"
             >
-              <summary class="samples__summary">
-                示例数据 <span>{{ SAMPLES.length }} 组</span>
-              </summary>
+              <summary class="samples__summary">示例数据</summary>
               <div class="sample-list">
                 <button
                   v-for="sample in SAMPLES"
@@ -803,7 +789,7 @@ async function openProject(files: File[]) {
             </div>
 
             <p v-if="inlineError" class="field-error" aria-live="polite">{{ inlineError }}</p>
-            <p v-else-if="importing" class="field-hint" aria-live="polite">正在解析文件…</p>
+            <p v-else-if="importing" class="field-hint" aria-live="polite">正在读取文件…</p>
           </div>
         </section>
       </template>
@@ -848,7 +834,6 @@ async function openProject(files: File[]) {
               >
                 <Download />
               </button>
-              <span class="chart-toolbar__hint">拖拽平移 · 滚轮缩放 · 双击复位</span>
             </div>
             <SciChart
               v-if="hasData"
@@ -986,7 +971,7 @@ async function openProject(files: File[]) {
                 {{ project.jadeStep ? '数据处理完成，已满足 Jade 导入要求。' : '数据处理完成，可继续导出到 Jade。' }}
               </span>
             </div>
-            <p v-else class="summary-empty">导入数据或载入示例后，这里会显示数据点、峰位与处理状态。</p>
+            <p v-else class="summary-empty">导入数据后，这里显示数据点与峰位。</p>
           </div>
         </section>
 
@@ -1012,7 +997,7 @@ async function openProject(files: File[]) {
                 </tr>
               </tbody>
             </table>
-            <p v-else class="section-note">暂无数据，或未检测到明显衍射峰。</p>
+            <p v-else class="section-note">尚未检测到明显衍射峰。</p>
           </div>
         </section>
 
@@ -1021,21 +1006,14 @@ async function openProject(files: File[]) {
             <h2 class="panel__title"><Download /> 导出数据</h2>
           </div>
           <div class="panel__body export-grid">
-            <button type="button" class="btn" :disabled="!hasData" @click="exportXyFile"><FileOutput /> XY</button>
-            <button type="button" class="btn" :disabled="!hasData" @click="exportCsvFile"><Table2 /> CSV</button>
-            <button type="button" class="btn" :disabled="!hasData" @click="goJade"><FileOutput /> Jade</button>
+            <button type="button" class="btn" :disabled="!hasData" @click="exportXyFile"><FileOutput /> 导出 XY</button>
+            <button type="button" class="btn" :disabled="!hasData" @click="exportCsvFile"><Table2 /> 导出 CSV</button>
+            <button type="button" class="btn" :disabled="!hasData" @click="goJade"><FileOutput /> 导出到 Jade</button>
             <button type="button" class="btn" :disabled="!hasData" @click="router.push('/data/dif')">
-              <Download /> DIF
+              <Download /> 打开 DIF 转 XY
             </button>
           </div>
         </section>
-      </template>
-
-      <!-- 底部提示 -->
-      <template #tips>
-        <Lightbulb class="tips-icon" />
-        小提示：您可以在图谱上框选区域进行局部放大，双击图谱重置视图；用右上角的「原始数据 /
-        处理后数据」切换显示的曲线。
       </template>
 
       <!-- 结果抽屉内容 -->
@@ -1055,9 +1033,6 @@ async function openProject(files: File[]) {
           <button type="button" class="btn" @click="saveProject"><Save /> 保存工程</button>
           <button type="button" class="btn" @click="goJade"><FileOutput /> 前往 Jade 导出</button>
         </div>
-        <p class="section-note">
-          Jade 可读的两列 .xy 与配方文件在「导出到 Jade」页生成；工程文件包含原始数据与全部步骤。
-        </p>
       </template>
 
       <template #copy>
@@ -1230,7 +1205,7 @@ async function openProject(files: File[]) {
 }
 
 .sample-card__tag {
-  font-size: 9.5px;
+  font-size: 11.5px;
   font-weight: 650;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -1249,7 +1224,7 @@ async function openProject(files: File[]) {
 }
 
 .sample-card__desc {
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.5;
   color: var(--text-3);
 }
@@ -1311,7 +1286,7 @@ async function openProject(files: File[]) {
 }
 
 .next-link small {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--text-3);
 }
 
@@ -1373,7 +1348,7 @@ async function openProject(files: File[]) {
   border-radius: 50%;
   background: var(--surface-2);
   color: var(--text-3);
-  font-size: 10px;
+  font-size: 12px;
 }
 
 .flow__label {
@@ -1426,7 +1401,7 @@ async function openProject(files: File[]) {
 }
 
 .metric__label {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--text-3);
 }
 
@@ -1504,7 +1479,7 @@ async function openProject(files: File[]) {
 }
 
 .flow__sub {
-  font-size: 10.5px;
+  font-size: 12px;
   color: var(--text-3);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1557,7 +1532,7 @@ async function openProject(files: File[]) {
   border-radius: 999px;
   background: var(--surface);
   color: var(--text-3);
-  font-size: 11px;
+  font-size: 12px;
   cursor: pointer;
   transition:
     border-color var(--duration) var(--ease),
@@ -1761,7 +1736,7 @@ async function openProject(files: File[]) {
 }
 
 .flow__sub {
-  font-size: 10px;
+  font-size: 12px;
   color: var(--text-3);
 }
 
@@ -1771,7 +1746,7 @@ async function openProject(files: File[]) {
   border-radius: 4px;
   background: var(--surface-2);
   color: var(--text-3);
-  font-size: 9.5px;
+  font-size: 11.5px;
   white-space: nowrap;
 }
 
@@ -1879,7 +1854,7 @@ async function openProject(files: File[]) {
 
 .params-advanced__body .btn {
   height: 32px;
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .source-panel :deep(.dropzone) {
@@ -1904,7 +1879,7 @@ async function openProject(files: File[]) {
 }
 
 .source-panel :deep(.dropzone__hint) {
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1.5;
 }
 
@@ -1959,7 +1934,7 @@ async function openProject(files: File[]) {
 
 .samples__summary span {
   color: var(--text-3);
-  font-size: 10px;
+  font-size: 12px;
 }
 
 .sample-list {
@@ -2009,7 +1984,7 @@ async function openProject(files: File[]) {
 }
 
 .sample-row__desc {
-  font-size: 9.5px;
+  font-size: 11.5px;
   color: var(--text-3);
 }
 
@@ -2049,7 +2024,7 @@ async function openProject(files: File[]) {
   background: var(--surface);
   color: var(--text-3);
   font-family: inherit;
-  font-size: 10.5px;
+  font-size: 12px;
   cursor: pointer;
 }
 
@@ -2092,7 +2067,7 @@ async function openProject(files: File[]) {
 .chart-toolbar__hint {
   margin-left: 6px;
   color: var(--text-3);
-  font-size: 9.5px;
+  font-size: 11.5px;
 }
 
 .tool-btn {
@@ -2186,7 +2161,7 @@ async function openProject(files: File[]) {
   border-radius: 6px;
   background: transparent;
   color: var(--text-2);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .preview-panel .pager__page:hover:not(:disabled),
@@ -2213,7 +2188,7 @@ async function openProject(files: File[]) {
   min-height: 28px;
   border-radius: 6px;
   box-shadow: 0 0 0 1px var(--border) inset !important;
-  font-size: 10.5px;
+  font-size: 12px;
 }
 
 .metric-grid {
@@ -2229,7 +2204,7 @@ async function openProject(files: File[]) {
 
 .metric__label {
   display: block;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--text-2);
   line-height: 1.5;
 }
@@ -2251,7 +2226,7 @@ async function openProject(files: File[]) {
   grid-template-columns: 1fr 1fr;
   gap: 8px 20px;
   margin-top: 16px;
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .metric-list > div {
@@ -2263,7 +2238,7 @@ async function openProject(files: File[]) {
 
 .metric-list span {
   color: var(--text-2);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .metric-list b {
@@ -2278,7 +2253,7 @@ async function openProject(files: File[]) {
   border-radius: 7px;
   background: var(--surface-2);
   color: var(--text-3);
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.6;
 }
 

@@ -6,7 +6,6 @@ import ToolPage from '@/components/layout/ToolPage.vue'
 import type { DrawerState, ResultTab } from '@/components/tool/types'
 import PanelCard from '@/components/common/PanelCard.vue'
 import NumberField from '@/components/common/NumberField.vue'
-import MathText from '@/components/common/MathText.vue'
 import StructurePicker from '@/components/structure/StructurePicker.vue'
 import { STRUCTURE_PRESETS } from '@/data/presets'
 import { useStructureStore } from '@/stores/structure'
@@ -306,7 +305,7 @@ async function copyReport() {
   <ToolPage
     tool-id="cell"
     title="晶胞与密度"
-    subtitle="由晶格参数与晶胞内容计算体积、理论密度、Z 值、化学式量与原子堆积因子，并给出低角反射预览。"
+    subtitle="由晶格参数和晶胞内容计算体积、理论密度、Z 值、化学式量与堆积因子。"
     doc="/docs/userguide/cell"
     v-model:result-state="drawer"
     result-title="晶胞计算报告"
@@ -319,8 +318,8 @@ async function copyReport() {
   >
     <template #run>
       <button type="button" class="btn btn--primary btn--lg" @click="drawer = 'half'">查看计算报告</button>
-      <button type="button" class="btn" @click="exportCsv"><Download /> CSV</button>
-      <button type="button" class="btn" @click="copyReport"><Copy /> 复制</button>
+      <button type="button" class="btn" @click="exportCsv"><Download /> 导出 CSV</button>
+      <button type="button" class="btn" @click="copyReport"><Copy /> 复制报告</button>
     </template>
 
     <template #source>
@@ -406,10 +405,6 @@ async function copyReport() {
             <span>原子半径</span><span>{{ packing.radiusFormula }} = {{ radiusAngstrom.toFixed(4) }} Å</span>
           </div>
         </div>
-        <p class="tiny dim">{{ packing.note }}</p>
-        <p class="tiny dim" style="margin-top: 4px">
-          堆积模型是独立的教学对比，不自动等同于当前晶胞；复杂化合物请按实际原子半径判断。
-        </p>
       </PanelCard>
 
       <PanelCard title="由密度反算 Z" :icon="Scale">
@@ -418,8 +413,6 @@ async function copyReport() {
           <span class="z-result__value mono">{{ fmt(zFromMeasured, 4) }}</span>
           <span class="z-result__label">个化学式 / 晶胞</span>
         </div>
-        <MathText tex="Z = \frac{\rho V N_A}{M}" block />
-        <p class="tiny dim">V 以 Å³ 计，ρ 以 g/cm³ 计；结果可用于指标化时筛选候选晶胞。</p>
       </PanelCard>
     </template>
 
@@ -451,10 +444,6 @@ async function copyReport() {
             </tbody>
           </table>
         </div>
-        <div class="formula-line">
-          <MathText tex="V = abc\sqrt{1-\cos^2\alpha-\cos^2\beta-\cos^2\gamma+2\cos\alpha\cos\beta\cos\gamma}" block />
-          <MathText tex="\rho = \frac{ZM}{N_A V}" block />
-        </div>
       </PanelCard>
 
       <PanelCard title="晶胞内容与质量分数" :icon="Atom" :hint="formulaInfo.formula || '—'">
@@ -473,7 +462,6 @@ async function copyReport() {
         <div v-if="formulaInfo.warnings?.length" class="issue issue--warning">
           <div v-for="w in formulaInfo.warnings" :key="w">{{ w }}</div>
         </div>
-        <p class="tiny dim">质量分数由晶胞内原子占有率求和；结构模式下自动按最简整数比约化化学式。</p>
       </PanelCard>
     </div>
 
@@ -504,7 +492,7 @@ async function copyReport() {
 
     <template #download>
       <div class="btn-row">
-        <button type="button" class="btn" @click="exportCsv"><Download /> 晶胞计算 CSV</button>
+        <button type="button" class="btn" @click="exportCsv"><Download /> 导出晶胞计算 CSV</button>
       </div>
     </template>
 
@@ -536,7 +524,7 @@ async function copyReport() {
 }
 
 .metric__label {
-  font-size: 9.5px;
+  font-size: 11.5px;
   color: var(--text-3);
   white-space: nowrap;
   overflow: hidden;
@@ -551,7 +539,7 @@ async function copyReport() {
 }
 
 .metric__unit {
-  font-size: 9.5px;
+  font-size: 11.5px;
   color: var(--text-3);
 }
 
@@ -591,7 +579,7 @@ async function copyReport() {
 }
 
 .apf-box__label {
-  font-size: 10px;
+  font-size: 12px;
   color: var(--text-3);
 }
 
@@ -615,7 +603,7 @@ async function copyReport() {
   flex-direction: column;
   gap: 5px;
   margin-top: 10px;
-  font-size: 10.5px;
+  font-size: 12px;
 }
 
 .kv {
@@ -643,7 +631,7 @@ async function copyReport() {
 }
 
 .z-result__label {
-  font-size: 10px;
+  font-size: 12px;
   color: var(--text-3);
 }
 
@@ -668,7 +656,7 @@ async function copyReport() {
 }
 
 .frac-row__el {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   color: var(--text-2);
 }
@@ -689,7 +677,7 @@ async function copyReport() {
 
 .frac-row__val {
   text-align: right;
-  font-size: 10px;
+  font-size: 12px;
   color: var(--text-3);
 }
 

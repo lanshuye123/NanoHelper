@@ -6,7 +6,6 @@ import ToolPage from '@/components/layout/ToolPage.vue'
 import type { DrawerState, ResultTab } from '@/components/tool/types'
 import PanelCard from '@/components/common/PanelCard.vue'
 import NumberField from '@/components/common/NumberField.vue'
-import MathText from '@/components/common/MathText.vue'
 import SciChart, { type ChartSeries } from '@/components/chart/SciChart.vue'
 import {
   aberrationDiscs,
@@ -304,7 +303,7 @@ async function copyReport() {
   <ToolPage
     tool-id="tem"
     title="电镜参数计算"
-    subtitle="由加速电压、光阑半角与透镜参数计算电子波长、瑞利分辨率、CTF、景深、相干长度、像差弥散、磁透镜焦距与相机常数。"
+    subtitle="计算电子波长、分辨率、CTF、像差、透镜焦距与相机常数。"
     doc="/docs/userguide/tem"
     v-model:result-state="drawer"
     result-title="电镜参数报告"
@@ -317,8 +316,8 @@ async function copyReport() {
   >
     <template #run>
       <button type="button" class="btn btn--primary btn--lg" @click="drawer = 'half'">查看参数报告</button>
-      <button type="button" class="btn" @click="exportCsv"><Download /> CSV</button>
-      <button type="button" class="btn" @click="copyReport"><Copy /> 复制</button>
+      <button type="button" class="btn" @click="exportCsv"><Download /> 导出 CSV</button>
+      <button type="button" class="btn" @click="copyReport"><Copy /> 复制报告</button>
     </template>
 
     <template #source>
@@ -360,7 +359,6 @@ async function copyReport() {
             <span>焦距 f</span><span>{{ Number.isFinite(lensF) ? lensF.toFixed(5) : '—' }} mm</span>
           </div>
         </div>
-        <MathText tex="f = K\frac{U}{(IN)^2}" block />
       </PanelCard>
 
       <PanelCard title="电子枪亮度" :icon="Gauge">
@@ -375,7 +373,6 @@ async function copyReport() {
           }}</span>
           <span class="big-result__unit">A·m⁻²·sr⁻¹</span>
         </div>
-        <MathText tex="\beta = \frac{i_e}{\pi(d_0/2)^2\cdot\pi\alpha_0^2}" block />
       </PanelCard>
     </template>
 
@@ -394,8 +391,7 @@ async function copyReport() {
             <span>d = 3.14 Å 时 R</span><span>{{ Number.isFinite(rFromD) ? rFromD.toFixed(4) : '—' }} mm</span>
           </div>
         </div>
-        <MathText tex="R = L\lambda\,|g| = \frac{L\lambda}{d}" block />
-        <p class="tiny dim">相机常数也可用已知标样（如 Au、Si）的衍射环标定：Lλ = R·d。</p>
+        <p class="tiny dim">也可用标样标定 Lλ。</p>
       </PanelCard>
     </template>
 
@@ -408,7 +404,7 @@ async function copyReport() {
     </div>
 
     <div class="two-col">
-      <PanelCard title="波长随加速电压" :icon="Activity" hint="20–400 kV，相对论修正">
+      <PanelCard title="波长随加速电压" :icon="Activity" hint="20–400 kV">
         <SciChart
           :series="wavelengthSeries"
           x-label="加速电压"
@@ -433,7 +429,7 @@ async function copyReport() {
     </div>
 
     <div class="two-col">
-      <PanelCard title="CTF 衬度传递函数" :icon="Activity" hint="弱相位物体近似">
+      <PanelCard title="CTF 衬度传递函数" :icon="Activity">
         <SciChart
           v-if="ctfSeries.length"
           :series="ctfSeries"
@@ -444,10 +440,7 @@ async function copyReport() {
           :include-zero="false"
           :show-legend="true"
         />
-        <div v-else class="small dim">需要有效的加速电压与 Cs。</div>
-        <p class="tiny dim" style="margin-top: 6px">
-          CTF(u) = −sin[πλu²(Δf + ½Csλ²u²)]；负离焦为欠焦。第一零之后的振荡会反转衬度。
-        </p>
+        <div v-else class="small dim">加速电压或 Cs 无效，无法绘制 CTF；请检查输入。</div>
       </PanelCard>
 
       <PanelCard title="Scherzer 离焦与点分辨率" :icon="Ruler">
@@ -474,8 +467,6 @@ async function copyReport() {
             >
           </div>
         </div>
-        <MathText tex="\Delta f_{\mathrm{Sch}}=-\sqrt{\frac{4}{3}C_s\lambda}" block />
-        <p class="tiny dim">Cs 以 mm 输入，程序内部换算为 Å；点分辨率是 CTF 第一零的倒数，不是信息极限。</p>
       </PanelCard>
     </div>
 
@@ -498,10 +489,6 @@ async function copyReport() {
               </tr>
             </tbody>
           </table>
-        </div>
-        <div class="formula-line">
-          <MathText tex="\lambda = \frac{h}{\sqrt{2m_0eV(1+eV/2m_0c^2)}}" block />
-          <MathText tex="\delta = \frac{0.61\lambda}{\mu\sin\beta}" block />
         </div>
       </PanelCard>
 
@@ -541,7 +528,7 @@ async function copyReport() {
 
     <template #download>
       <div class="btn-row">
-        <button type="button" class="btn" @click="exportCsv"><Download /> 参数 CSV</button>
+        <button type="button" class="btn" @click="exportCsv"><Download /> 导出参数 CSV</button>
       </div>
     </template>
 
@@ -572,7 +559,7 @@ async function copyReport() {
 }
 
 .metric__label {
-  font-size: 9.5px;
+  font-size: 11.5px;
   color: var(--text-3);
   white-space: nowrap;
   overflow: hidden;
@@ -586,7 +573,7 @@ async function copyReport() {
 }
 
 .metric__unit {
-  font-size: 9.5px;
+  font-size: 11.5px;
   color: var(--text-3);
 }
 
@@ -602,7 +589,7 @@ async function copyReport() {
   flex-direction: column;
   gap: 5px;
   margin-top: 8px;
-  font-size: 10.5px;
+  font-size: 12px;
 }
 
 .kv {
@@ -640,7 +627,7 @@ async function copyReport() {
 }
 
 .big-result__unit {
-  font-size: 9.5px;
+  font-size: 11.5px;
   color: var(--text-3);
 }
 

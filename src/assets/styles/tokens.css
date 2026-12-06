@@ -12,10 +12,10 @@
   --font-mono: ui-monospace, 'JetBrains Mono', 'SFMono-Regular', 'Cascadia Code', Consolas, monospace;
 
   /* geometry */
-  --topbar-h: 60px;
+  --topbar-h: 58px;
   --header-h: var(--topbar-h);
-  --status-h: 24px;
-  --sidebar-w: 264px;
+  --status-h: 0px;
+  --sidebar-w: 256px;
   --sidebar-w-collapsed: 64px;
   --content-max: 1680px;
   --shell-gap: 0px;
@@ -27,13 +27,13 @@
   --radius-pill: 999px;
 
   /* type scale */
-  --fs-xs: 10px;
-  --fs-sm: 11px;
-  --fs-base: 12px;
-  --fs-md: 13px;
-  --fs-lg: 15px;
-  --fs-xl: 19px;
-  --fs-2xl: 24px;
+  --fs-xs: 12px;
+  --fs-sm: 12.5px;
+  --fs-base: 13.5px;
+  --fs-md: 14px;
+  --fs-lg: 16px;
+  --fs-xl: 20px;
+  --fs-2xl: 26px;
 
   /* 8px spacing grid */
   --space-1: 8px;
@@ -66,8 +66,8 @@
   --border-strong: #cbd7e6;
 
   --text: #172b42;
-  --text-2: #4d6178;
-  --text-3: #7d8fa5;
+  --text-2: #4a5f77;
+  --text-3: #667a90;
 
   --accent: #2f6fe8;
   --accent-strong: #1f5bd4;
@@ -111,22 +111,23 @@
   --code-bg: #f2f7fd;
 
   /* top navbar */
-  --nav-bg-start: #1b4575;
-  --nav-bg-end: #1b4575;
+  --nav-bg-start: #ffffff;
+  --nav-bg-end: #ffffff;
+  --nav-border: #e3e9f2;
   --nav-divider: transparent;
-  --nav-text: #f5f9ff;
-  --nav-muted: rgba(231, 242, 255, 0.7);
-  --nav-control-bg: rgba(255, 255, 255, 0.075);
-  --nav-control-border: rgba(255, 255, 255, 0.1);
-  --nav-control-hover: rgba(255, 255, 255, 0.14);
-  --nav-active-bg: #12395f;
-  --nav-active-text: #ffffff;
-  --nav-brand-sub: rgba(220, 236, 255, 0.64);
+  --nav-text: #172b42;
+  --nav-muted: #5f7288;
+  --nav-control-bg: #f5f8fd;
+  --nav-control-border: #e3e9f2;
+  --nav-control-hover: #eef4fc;
+  --nav-active-bg: rgba(47, 111, 232, 0.1);
+  --nav-active-text: #1f5bd4;
+  --nav-brand-sub: #6b7f95;
 
   /* status bar */
-  --status-bg: #102a43;
-  --status-text: rgba(226, 240, 252, 0.68);
-  --status-strong: #bfe0fb;
+  --status-bg: #ffffff;
+  --status-text: #6b7f95;
+  --status-strong: #2f4a66;
 
   --overlay: rgba(12, 34, 56, 0.42);
   --selection: rgba(47, 127, 193, 0.22);
@@ -150,8 +151,8 @@
   --border-strong: #2e4f6e;
 
   --text: #e7f0f9;
-  --text-2: #a5bcd2;
-  --text-3: #708aa2;
+  --text-2: #aec4d8;
+  --text-3: #8aa3ba;
 
   --accent: #5aa9e6;
   --accent-strong: #7cc4ff;
@@ -194,6 +195,7 @@
 
   --nav-bg-start: #081c30;
   --nav-bg-end: #081c30;
+  --nav-border: #213b54;
   --nav-divider: transparent;
   --nav-text: #eef7ff;
   --nav-muted: rgba(214, 235, 252, 0.62);

@@ -24,15 +24,15 @@ withDefaults(
 
 <style scoped>
 .empty__title {
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
   color: var(--text-2);
 }
 
 .empty__desc {
-  font-size: 11.5px;
+  font-size: 13px;
   max-width: 460px;
-  line-height: 1.6;
+  line-height: 1.65;
 }
 
 .empty__actions {

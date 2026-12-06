@@ -271,7 +271,7 @@ function removePeak(index: number) {
 function runRefine() {
   error.value = ''
   if (!peaks.value.length) {
-    error.value = '请至少添加一个带 hkl 的峰'
+    error.value = '峰表为空，无法运行精修；请先添加带 hkl 的峰位。'
     return
   }
   try {
@@ -280,8 +280,11 @@ function runRefine() {
       flags,
     })
   } catch (e) {
+    const message = e instanceof Error ? e.message : String(e)
     result.value = null
-    error.value = e instanceof Error ? e.message : String(e)
+    error.value = message.includes('奇异')
+      ? '拟合无法收敛：勾选的参数过多或峰位不足。请减少参数或补充峰位后重试。'
+      : message
   }
 }
 
@@ -302,7 +305,7 @@ function parsePaste() {
     rows.push({ twoTheta: numbers[0], h: Math.round(numbers[1]), k: Math.round(numbers[2]), l: Math.round(numbers[3]) })
   }
   if (!rows.length) {
-    ElMessage.error('未解析到有效行；格式：2θ h k l')
+    ElMessage.error('未解析到有效行；每行按「2θ h k l」填写四个数字')
     return
   }
   peaks.value = rows
@@ -369,7 +372,7 @@ onMounted(() => {
   <ToolPage
     tool-id="lattice-refine"
     title="晶格参数精修"
-    subtitle="从一组带 hkl 指标的峰位出发，用非线性最小二乘同时精修晶格参数与仪器零点，并给出 Nelson–Riley 外推。"
+    subtitle="由带 hkl 的峰位精修晶格参数与零点，并做 Nelson–Riley 外推。"
     doc="/docs/userguide/lattice-refine"
     v-model:result-state="drawer"
     result-title="精修结果"
@@ -385,7 +388,7 @@ onMounted(() => {
         运行精修
       </button>
       <button type="button" class="btn" :disabled="!result" @click="drawer = 'half'">查看结果</button>
-      <button type="button" class="btn" :disabled="!result" @click="exportCsv"><Download /> CSV</button>
+      <button type="button" class="btn" :disabled="!result" @click="exportCsv"><Download /> 导出 CSV</button>
     </template>
 
     <template #source>
@@ -403,7 +406,7 @@ onMounted(() => {
         <div class="btn-row" style="margin-top: 8px">
           <button type="button" class="btn btn--quiet" @click="addPeak"><Plus /> 添加峰</button>
 
-          <button type="button" class="btn btn--quiet" @click="loadExample()"><RotateCcw /> 示例</button>
+          <button type="button" class="btn btn--quiet" @click="loadExample()"><RotateCcw /> 载入示例</button>
         </div>
       </PanelCard>
     </template>
@@ -445,10 +448,12 @@ onMounted(() => {
       <PanelCard title="精修参数" :icon="Ruler">
         <div class="flag-grid">
           <label v-for="key in ['a', 'b', 'c', 'alpha', 'beta', 'gamma', 'zero'] as const" :key="key" class="flag">
-            <el-checkbox v-model="flags[key]" size="small">{{ key === 'zero' ? '零点' : key }}</el-checkbox>
+            <el-checkbox v-model="flags[key]" size="small">{{
+              key === 'zero' ? '零点' : key === 'alpha' ? 'α' : key === 'beta' ? 'β' : key === 'gamma' ? 'γ' : key
+            }}</el-checkbox>
           </label>
         </div>
-        <p class="tiny dim">勾选参与拟合的参数；未勾选者保持初值。峰数应明显多于自由参数数。</p>
+        <p class="tiny dim">勾选参与拟合的参数；峰数应明显多于自由参数数。</p>
         <button type="button" class="btn btn--primary" @click="runRefine">运行精修</button>
         <button type="button" class="btn btn--quiet" :disabled="!result" @click="applyRefined">把结果写回初值</button>
       </PanelCard>
@@ -542,7 +547,6 @@ onMounted(() => {
           <span v-if="p.sigma" class="param__sigma mono">± {{ p.sigma.toExponential(2) }}</span>
         </div>
       </div>
-      <p class="tiny dim">标准误差由法方程协方差矩阵估计，仅反映峰位随机误差，不含系统误差。</p>
     </PanelCard>
 
     <PanelCard title="峰表" :icon="Table2" :hint="result ? `${result.peaks.length} 个峰` : ''">
@@ -573,9 +577,6 @@ onMounted(() => {
           </tbody>
         </table>
       </div>
-      <p v-if="result" class="tiny dim" style="margin-top: 6px">
-        d_obs 由未扣零点的实测 2θ 换算；d_calc 由精修晶胞计算。比较峰位时看 Δ2θ，不要直接比较两列 d。
-      </p>
     </PanelCard>
 
     <template #text>
@@ -584,7 +585,7 @@ onMounted(() => {
 
     <template #download>
       <div class="btn-row">
-        <button type="button" class="btn" :disabled="!result" @click="exportCsv"><Download /> 精修 CSV</button>
+        <button type="button" class="btn" :disabled="!result" @click="exportCsv"><Download /> 导出精修 CSV</button>
       </div>
     </template>
 
@@ -615,7 +616,7 @@ onMounted(() => {
 }
 
 .metric__label {
-  font-size: 9.5px;
+  font-size: 11.5px;
   color: var(--text-3);
 }
 
@@ -626,7 +627,7 @@ onMounted(() => {
 }
 
 .metric__unit {
-  font-size: 9.5px;
+  font-size: 11.5px;
   color: var(--text-3);
 }
 
@@ -655,7 +656,7 @@ onMounted(() => {
 }
 
 .peak-head {
-  font-size: 9px;
+  font-size: 11.5px;
   color: var(--text-3);
   letter-spacing: 0.03em;
   padding: 0 2px;
@@ -669,7 +670,7 @@ onMounted(() => {
   border-radius: 4px;
   background: var(--surface-2);
   color: var(--text);
-  font-size: 10.5px;
+  font-size: 12px;
   outline: none;
 }
 
@@ -722,7 +723,7 @@ onMounted(() => {
 }
 
 .param__label {
-  font-size: 9.5px;
+  font-size: 11.5px;
   color: var(--text-3);
 }
 
@@ -733,12 +734,12 @@ onMounted(() => {
 }
 
 .param__unit {
-  font-size: 9px;
+  font-size: 11.5px;
   color: var(--text-3);
 }
 
 .param__sigma {
-  font-size: 9px;
+  font-size: 11.5px;
   color: var(--text-3);
 }
 

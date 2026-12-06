@@ -1,9 +1,8 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { useRoute } from 'vue-router'
 import {
   Atom,
-  Bell,
   BookOpen,
   Compass,
   Info,
@@ -14,7 +13,6 @@ import {
   Search,
   Sun,
   Upload,
-  UserRound,
 } from 'lucide-vue-next'
 import BrandLogo from './BrandLogo.vue'
 import { NAV_MODULES } from '@/config/navigation'
@@ -22,7 +20,6 @@ import { useQuickSearch } from '@/composables/useQuickSearch'
 import { useSettingsStore } from '@/stores/settings'
 
 const route = useRoute()
-const router = useRouter()
 const settings = useSettingsStore()
 const { openSearch } = useQuickSearch()
 
@@ -36,6 +33,8 @@ const ICONS: Record<string, typeof Upload> = {
   about: Info,
 }
 
+const tabs = computed(() => NAV_MODULES.filter((module) => module.key !== 'home'))
+
 const activeKey = computed(() => {
   const key = route.meta.module as string | undefined
   if (key) return key
@@ -44,12 +43,6 @@ const activeKey = computed(() => {
   if (route.path === '/') return 'home'
   return 'data'
 })
-
-function onAccountCommand(command: string) {
-  if (command === 'theme') settings.toggleTheme()
-  if (command === 'docs') void router.push('/docs/userguide/getting-started')
-  if (command === 'about') void router.push('/about')
-}
 </script>
 
 <template>
@@ -73,7 +66,7 @@ function onAccountCommand(command: string) {
 
       <nav class="module-tabs" aria-label="功能模块">
         <RouterLink
-          v-for="module in NAV_MODULES"
+          v-for="module in tabs"
           :key="module.key"
           :to="module.path"
           class="module-tab"
@@ -86,46 +79,22 @@ function onAccountCommand(command: string) {
       </nav>
 
       <div class="topbar-actions">
-        <button type="button" class="nav-search" title="搜索功能、文件、帮助（Ctrl / ⌘ + K）" @click="openSearch()">
+        <button type="button" class="nav-search" title="搜索工具与文档（Ctrl / ⌘ + K）" @click="openSearch()">
           <Search class="nav-search__icon" />
-          <span class="nav-search__text">搜索功能、文件、帮助…</span>
+          <span class="nav-search__text">搜索工具与文档</span>
+          <kbd class="nav-search__key">Ctrl K</kbd>
         </button>
 
-        <el-popover placement="bottom-end" :width="272" trigger="click" popper-class="topbar-popover">
-          <template #reference>
-            <button type="button" class="nav-icon-btn nav-bell" title="使用提示" aria-label="使用提示">
-              <Bell />
-              <span class="nav-bell__dot" aria-hidden="true" />
-            </button>
-          </template>
-          <div class="notice-pop">
-            <div class="notice-pop__head">提示</div>
-            <p class="notice-pop__empty">导出到 Jade 前，请在「结果摘要」中确认 2θ 范围与强度均为正。</p>
-          </div>
-        </el-popover>
-
-        <el-dropdown trigger="click" placement="bottom-end" @command="onAccountCommand">
-          <button type="button" class="account-btn" title="账户与外观" aria-label="账户与外观">
-            <UserRound />
-          </button>
-          <template #dropdown>
-            <el-dropdown-menu>
-              <el-dropdown-item command="theme">
-                <Sun v-if="settings.theme === 'dark'" class="account-menu-icon" />
-                <Moon v-else class="account-menu-icon" />
-                {{ settings.theme === 'dark' ? '切换到浅色外观' : '切换到深色外观' }}
-              </el-dropdown-item>
-              <el-dropdown-item command="docs" divided>
-                <BookOpen class="account-menu-icon" />
-                文档中心
-              </el-dropdown-item>
-              <el-dropdown-item command="about">
-                <Info class="account-menu-icon" />
-                关于本工具
-              </el-dropdown-item>
-            </el-dropdown-menu>
-          </template>
-        </el-dropdown>
+        <button
+          type="button"
+          class="nav-icon-btn"
+          :title="settings.theme === 'dark' ? '切换到浅色外观' : '切换到深色外观'"
+          :aria-label="settings.theme === 'dark' ? '切换到浅色外观' : '切换到深色外观'"
+          @click="settings.toggleTheme()"
+        >
+          <Sun v-if="settings.theme === 'dark'" />
+          <Moon v-else />
+        </button>
       </div>
     </div>
   </header>
@@ -137,6 +106,7 @@ function onAccountCommand(command: string) {
   position: relative;
   z-index: 30;
   background: var(--nav-bg-start);
+  border-bottom: 1px solid var(--nav-border);
 }
 
 .topbar-inner {
@@ -167,9 +137,10 @@ function onAccountCommand(command: string) {
 .brand__mark {
   display: grid;
   place-items: center;
-  width: 30px;
-  height: 30px;
+  width: 28px;
+  height: 28px;
   flex: 0 0 auto;
+  color: var(--accent);
 }
 
 .brand__mark :deep(svg) {
@@ -178,8 +149,8 @@ function onAccountCommand(command: string) {
 }
 
 .brand__copy {
-  font-size: 17px;
-  font-weight: 650;
+  font-size: 16px;
+  font-weight: 680;
   letter-spacing: -0.015em;
   white-space: nowrap;
 }
@@ -190,10 +161,11 @@ function onAccountCommand(command: string) {
   display: flex;
   flex: 1 1 auto;
   align-items: stretch;
-  gap: 0;
+  gap: 2px;
   min-width: 0;
   overflow-x: auto;
   scrollbar-width: none;
+  padding: 0 6px;
 }
 
 .module-tabs::-webkit-scrollbar {
@@ -207,25 +179,25 @@ function onAccountCommand(command: string) {
   gap: 7px;
   flex: 0 0 auto;
   height: 100%;
-  padding: 0 19px;
-  color: rgba(243, 249, 255, 0.82);
-  font-size: 13px;
+  padding: 0 16px;
+  color: var(--text-2);
+  font-size: 13.5px;
   font-weight: 500;
   white-space: nowrap;
   text-decoration: none;
+  border-radius: 8px 8px 0 0;
   transition:
     background var(--duration) var(--ease),
     color var(--duration) var(--ease);
 }
 
 .module-tab:hover {
-  background: rgba(255, 255, 255, 0.055);
-  color: var(--nav-text);
+  background: var(--nav-control-hover);
+  color: var(--text);
   text-decoration: none;
 }
 
 .module-tab.is-active {
-  background: var(--nav-active-bg);
   color: var(--nav-active-text);
   font-weight: 650;
 }
@@ -233,18 +205,18 @@ function onAccountCommand(command: string) {
 .module-tab.is-active::after {
   content: '';
   position: absolute;
-  left: 14px;
-  right: 14px;
-  bottom: 0;
-  height: 3px;
-  border-radius: 3px 3px 0 0;
-  background: #dcecff;
+  left: 16px;
+  right: 16px;
+  bottom: -1px;
+  height: 2px;
+  border-radius: 2px 2px 0 0;
+  background: var(--accent);
 }
 
 .module-tab__icon {
   width: 16px;
   height: 16px;
-  opacity: 0.94;
+  opacity: 0.9;
 }
 
 /* ---------------------------------------------------------------- actions */
@@ -252,24 +224,24 @@ function onAccountCommand(command: string) {
 .topbar-actions {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 8px;
   flex: 0 0 auto;
-  padding: 0 20px 0 16px;
+  padding: 0 18px 0 12px;
 }
 
 .nav-search {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  width: clamp(200px, 18.5vw, 316px);
+  width: clamp(200px, 18vw, 280px);
   height: 36px;
-  padding: 0 12px;
+  padding: 0 10px;
   border: 1px solid var(--nav-control-border);
   border-radius: 8px;
   background: var(--nav-control-bg);
-  color: var(--nav-text);
+  color: var(--text-2);
   font-family: inherit;
-  font-size: 12.5px;
+  font-size: 13px;
   cursor: text;
   transition:
     background var(--duration) var(--ease),
@@ -278,103 +250,62 @@ function onAccountCommand(command: string) {
 
 .nav-search:hover {
   background: var(--nav-control-hover);
-  border-color: rgba(255, 255, 255, 0.17);
+  border-color: var(--border-strong);
 }
 
 .nav-search__icon {
   width: 16px;
   height: 16px;
   flex: 0 0 auto;
-  opacity: 0.86;
+  opacity: 0.8;
 }
 
 .nav-search__text {
   flex: 1 1 auto;
   text-align: left;
-  opacity: 0.74;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.nav-search__key {
+  flex: 0 0 auto;
+  height: 20px;
+  padding: 0 5px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--surface);
+  color: var(--text-3);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  line-height: 18px;
 }
 
 .nav-icon-btn {
   position: relative;
   display: inline-grid;
   place-items: center;
-  width: 34px;
-  height: 34px;
+  width: 36px;
+  height: 36px;
   padding: 0;
-  border: 0;
-  border-radius: 50%;
+  border: 1px solid transparent;
+  border-radius: 8px;
   background: transparent;
-  color: var(--nav-text);
+  color: var(--text-2);
   cursor: pointer;
-  transition: background var(--duration) var(--ease);
+  transition:
+    background var(--duration) var(--ease),
+    color var(--duration) var(--ease);
 }
 
 .nav-icon-btn:hover {
   background: var(--nav-control-hover);
+  color: var(--text);
 }
 
 .nav-icon-btn svg {
   width: 18px;
   height: 18px;
-}
-
-.nav-bell__dot {
-  position: absolute;
-  top: 7px;
-  right: 7px;
-  width: 7px;
-  height: 7px;
-  border: 1.5px solid var(--nav-bg-start);
-  border-radius: 50%;
-  background: #ff5b68;
-}
-
-.account-btn {
-  display: grid;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: #f4f7fc;
-  color: #58749a;
-  cursor: pointer;
-  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.1);
-  transition: box-shadow var(--duration) var(--ease);
-}
-
-.account-btn:hover {
-  box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.18);
-}
-
-.account-btn svg {
-  width: 20px;
-  height: 20px;
-}
-
-.account-menu-icon {
-  width: 14px;
-  height: 14px;
-  margin-right: 6px;
-  color: var(--text-3);
-}
-
-.notice-pop__head {
-  font-size: 13px;
-  font-weight: 650;
-  color: var(--text);
-  margin-bottom: 6px;
-}
-
-.notice-pop__empty {
-  margin: 0;
-  font-size: 12px;
-  line-height: 1.65;
-  color: var(--text-2);
 }
 
 .mobile-menu {
@@ -387,7 +318,7 @@ function onAccountCommand(command: string) {
   border: 0;
   border-radius: 8px;
   background: transparent;
-  color: var(--nav-text);
+  color: var(--text-2);
   cursor: pointer;
 }
 
@@ -402,12 +333,11 @@ function onAccountCommand(command: string) {
 
 @media (max-width: 1280px) {
   .module-tab {
-    padding: 0 14px;
+    padding: 0 12px;
   }
 
   .topbar-actions {
     padding-right: 14px;
-    gap: 8px;
   }
 }
 
@@ -415,15 +345,19 @@ function onAccountCommand(command: string) {
   .nav-search {
     width: 190px;
   }
+
+  .nav-search__key {
+    display: none;
+  }
 }
 
 @media (max-width: 1100px) {
-  .module-tab {
-    padding: 0 12px;
-  }
-
   .module-tab__label {
     display: none;
+  }
+
+  .module-tab {
+    padding: 0 14px;
   }
 }
 
@@ -435,25 +369,19 @@ function onAccountCommand(command: string) {
   .brand {
     flex-basis: auto;
     width: auto;
-    padding-left: 10px;
+    padding-left: 8px;
   }
 }
 
 @media (max-width: 900px) {
+  .nav-search {
+    width: 170px;
+  }
+}
+
+@media (max-width: 780px) {
   .brand__copy {
     display: none;
-  }
-
-  .module-tab {
-    padding: 0 12px;
-  }
-
-  .module-tab__label {
-    display: none;
-  }
-
-  .nav-search {
-    width: 166px;
   }
 }
 
@@ -470,11 +398,6 @@ function onAccountCommand(command: string) {
 
   .nav-search__text {
     display: none;
-  }
-
-  .topbar-actions {
-    gap: 2px;
-    padding-right: 8px;
   }
 }
 </style>

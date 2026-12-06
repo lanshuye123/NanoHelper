@@ -263,13 +263,13 @@ function commitAnchors() {
           <NumberField :model-value="Number(params.yOffset)" label="y 偏移 d" :precision="10" @update:model-value="set('yOffset', $event)" />
         </template>
         <div v-if="params.mode === 'nonDiffraction'" class="step-card__wide tiny dim" style="line-height: 1.5">
-          固定映射：X → [0, 100]，Y → [0.5, 10000]（与课程笔记一致）。
+          X 映射到 [0, 100]，Y 映射到 [0.5, 10000]。
         </div>
         <div v-else-if="params.mode === 'safe'" class="step-card__wide tiny dim" style="line-height: 1.5">
-          固定映射：X → [1, 139]，Y → [0.5, 10000]，避开 Jade 的边界。
+          X 映射到 [1, 139]，Y 映射到 [0.5, 10000]。
         </div>
         <div v-else-if="params.mode === 'diffraction'" class="step-card__wide tiny dim" style="line-height: 1.5">
-          衍射模式保持 2θ 不变；若 X 超出 0–140，请先裁剪或改用安全区间。
+          保持 2θ 不变。若 X 超出 0–140，请先裁剪或改用安全区间。
         </div>
         <label v-if="params.mode === 'diffraction'" class="field step-card__wide field--inline">
           <el-switch
@@ -289,7 +289,7 @@ function commitAnchors() {
       </template>
     </div>
     <div v-if="step.type === 'jade-map'" class="step-card__note">
-      Jade 要求 X ∈ [0,140]、Y &gt; 0；非衍射数据映射后可在 DIF → XY 页面按配方反算回原始坐标。
+      Jade 要求 X 在 0–140 之间、Y 大于 0。
     </div>
   </article>
 </template>
@@ -368,8 +368,8 @@ function commitAnchors() {
 
 .step-card__desc {
   margin: 6px 0 9px;
-  font-size: 10.5px;
-  line-height: 1.5;
+  font-size: 12px;
+  line-height: 1.55;
   color: var(--text-3);
 }
 
@@ -396,7 +396,7 @@ function commitAnchors() {
   border-radius: 5px;
   background: var(--accent-soft);
   color: var(--text-2);
-  font-size: 10px;
-  line-height: 1.5;
+  font-size: 12px;
+  line-height: 1.55;
 }
 </style>

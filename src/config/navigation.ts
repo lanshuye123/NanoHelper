@@ -25,9 +25,6 @@ export interface NavItem {
   description?: string
   path: string
   icon: Component
-  /** Small ordinal chip, e.g. "01" — mirrors BoMIND's sidebar numbering. */
-  index?: string
-  badge?: string
   doc?: string
 }
 
@@ -40,7 +37,6 @@ export interface NavModule {
   path: string
   icon: Component
   accent: string
-  highlights?: string[]
   items: NavItem[]
 }
 
@@ -53,7 +49,6 @@ const GROUP_META: Record<
     description: string
     icon: Component
     accent: string
-    highlights: string[]
   }
 > = {
   data: {
@@ -63,7 +58,6 @@ const GROUP_META: Record<
     description: '导入、预处理与 Jade / Origin 往返',
     icon: Upload,
     accent: 'var(--module-data)',
-    highlights: ['Jade 兼容', '可逆映射', 'Origin 多列'],
   },
   diffraction: {
     key: 'diffraction',
@@ -72,7 +66,6 @@ const GROUP_META: Record<
     description: '电子衍射与 X 射线衍射的正演计算',
     icon: ScanLine,
     accent: 'var(--module-diffraction)',
-    highlights: ['带轴 SAED', 'XRD 理论谱', 'Scherrer'],
   },
   crystal: {
     key: 'crystal',
@@ -81,7 +74,6 @@ const GROUP_META: Record<
     description: '倒易空间、晶带、晶胞与 CIF 结构解析',
     icon: Atom,
     accent: 'var(--module-crystal)',
-    highlights: ['艾瓦德球', '对称性', 'CIF 展开'],
   },
   micro: {
     key: 'micro',
@@ -90,19 +82,16 @@ const GROUP_META: Record<
     description: 'SEM/TEM 图像、电子衍射与电镜参数',
     icon: Microscope,
     accent: 'var(--module-micro)',
-    highlights: ['粒径统计', '多晶环', '电镜参数'],
   },
 }
 
-function toNavItem(tool: ToolMeta, index: number): NavItem {
+function toNavItem(tool: ToolMeta): NavItem {
   return {
     id: tool.id,
     label: tool.title,
     description: tool.subtitle,
     path: tool.path,
     icon: tool.icon,
-    index: String(index + 1).padStart(2, '0'),
-    badge: tool.status === 'beta' ? 'BETA' : undefined,
     doc: tool.doc,
   }
 }
@@ -143,7 +132,6 @@ const docsModule: NavModule = {
   path: '/docs/userguide/getting-started',
   icon: BookOpen,
   accent: 'var(--module-docs)',
-  highlights: ['用户指南', '实战手册', '站内搜索'],
   items: docNavGroups.map((group) => ({
     id: group.key,
     label: group.label,
@@ -165,28 +153,28 @@ const aboutModule: NavModule = {
     {
       id: 'about-overview',
       label: '项目概览',
-      description: '版本、定位与适用范围',
+      description: '版本与用途',
       path: '/about',
       icon: Info,
     },
     {
       id: 'about-data',
       label: '数据来源',
-      description: '散射因子、空间群与公式约定',
+      description: '散射因子、空间群与公式',
       path: '/about#about-data',
       icon: Database,
     },
     {
       id: 'about-scope',
       label: '功能范围',
-      description: '数据处理、衍射、显微分析与三维结构',
+      description: '四类工具与可做的事',
       path: '/about#about-scope',
       icon: Compass,
     },
     {
       id: 'about-docs',
       label: '文档与引用',
-      description: '引用格式与文档入口',
+      description: '快速开始、手册与引用格式',
       path: '/about#about-docs',
       icon: BookOpen,
     },

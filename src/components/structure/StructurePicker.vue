@@ -90,9 +90,7 @@ function importPaste() {
   </div>
 
   <el-dialog v-model="pasteOpen" title="粘贴 CIF" width="640px">
-    <p class="small muted" style="margin-bottom: 8px">
-      粘贴完整的 CIF 文本；支持晶胞参数、对称操作与 _atom_site 坐标表。
-    </p>
+    <p class="small muted" style="margin-bottom: 8px">粘贴 CIF 文本。</p>
     <el-input v-model="pasteText" type="textarea" :rows="12" placeholder="data_..." />
     <template #footer>
       <el-button size="small" @click="pasteOpen = false">取消</el-button>

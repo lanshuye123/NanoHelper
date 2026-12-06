@@ -9,7 +9,7 @@ const props = withDefaults(
     hint?: string
     multiple?: boolean
   }>(),
-  { title: '拖入文件，或点击选择', hint: '支持 CSV / TXT / XY / DIF / XRDML' },
+  { title: '拖入文件，或点击选择', hint: 'CSV、TXT、XY、DIF、XRDML' },
 )
 
 const emit = defineEmits<{ files: [files: File[]] }>()

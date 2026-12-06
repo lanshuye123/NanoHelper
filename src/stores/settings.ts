@@ -31,7 +31,7 @@ export const useSettingsStore = defineStore('settings', () => {
     document.documentElement.classList.toggle('dark', theme.value === 'dark')
     document
       .querySelector('meta[name="theme-color"]')
-      ?.setAttribute('content', theme.value === 'dark' ? '#07121d' : '#edf4fb')
+      ?.setAttribute('content', theme.value === 'dark' ? '#07121d' : '#ffffff')
     try {
       localStorage.setItem('ctb.theme.v2', theme.value)
     } catch {

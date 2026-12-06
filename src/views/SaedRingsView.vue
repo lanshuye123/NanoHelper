@@ -95,7 +95,7 @@ const stats = computed(() => {
   if (!p) return []
   const first = p.rings[0]
   return [
-    { label: '衍射环数', value: String(p.rings.length), unit: 'rings' },
+    { label: '衍射环数', value: String(p.rings.length), unit: '条' },
     { label: '第一环 d', value: first ? first.d.toFixed(3) : '—', unit: 'Å' },
     { label: '相机常数', value: p.cameraConstant.toFixed(3), unit: 'mm·Å' },
     { label: '最大 R', value: p.maxRadiusMm.toFixed(1), unit: 'mm' },
@@ -227,7 +227,7 @@ async function copyTable() {
   <ToolPage
     tool-id="saed-rings"
     title="多晶电子衍射环"
-    subtitle="按结构与电压生成多晶 SAED 同心环，标注 hkl 与相对强度，并用实测环半径反算相机常数。"
+    subtitle="按结构和电压生成多晶衍射环，标注 hkl 并反算相机常数。"
     doc="/docs/userguide/saed-rings"
     v-model:result-state="drawer"
     result-title="多晶衍射环"
@@ -241,8 +241,8 @@ async function copyTable() {
       <button type="button" class="btn btn--primary btn--lg" :disabled="!pattern" @click="drawer = 'half'">
         查看衍射环
       </button>
-      <button type="button" class="btn" :disabled="!pattern" @click="exportPng"><ImageDown /> PNG</button>
-      <button type="button" class="btn" :disabled="!pattern" @click="exportCsv"><Download /> CSV</button>
+      <button type="button" class="btn" :disabled="!pattern" @click="exportPng"><ImageDown /> 导出 PNG</button>
+      <button type="button" class="btn" :disabled="!pattern" @click="exportCsv"><Download /> 导出 CSV</button>
     </template>
 
     <template #params>
@@ -320,7 +320,7 @@ async function copyTable() {
       </PanelCard>
 
       <PanelCard title="实测匹配" :icon="Table2">
-        <div v-if="!matches.length" class="small dim">在上方输入实测环半径或 d 值。</div>
+        <div v-if="!matches.length" class="small dim">在左侧输入实测环半径或 d 值。</div>
         <div v-else class="table-wrap">
           <table class="data">
             <thead>
@@ -337,18 +337,11 @@ async function copyTable() {
           </table>
         </div>
       </PanelCard>
-
-      <PanelCard title="读图提示" :icon="Sparkles">
-        <ul class="tips">
-          <li>环半径 R = Lλ/d；由内向外通常对应 d 值减小。</li>
-          <li>环的粗细与晶粒尺寸有关：晶粒越小，环越宽。</li>
-          <li>强度是运动学近似下的多重度加权 |F|²，未考虑织构与动力学效应。</li>
-          <li>实测环与计算环的偏差可用于检查相机常数与样品物相。</li>
-        </ul>
-      </PanelCard>
     </template>
 
-    <p v-if="result.error" class="field-error" aria-live="polite">{{ result.error }}</p>
+    <p v-if="result.error" class="field-error" aria-live="polite">
+      计算未完成：{{ result.error }}。请检查结构与衍射条件后重试。
+    </p>
 
     <template #chart>
       <RingCanvas
@@ -413,7 +406,6 @@ async function copyTable() {
         <button type="button" class="btn" :disabled="!pattern" @click="exportPng"><ImageDown /> 导出 PNG</button>
         <button type="button" class="btn" :disabled="!pattern" @click="exportCsv"><Download /> 导出 CSV</button>
       </div>
-      <p class="section-note">CSV 含 hkl、d、|g|、多重度、相对强度与环半径，可直接进 Origin。</p>
     </template>
 
     <template #copy>
@@ -435,7 +427,7 @@ async function copyTable() {
   border-radius: 6px;
   background: var(--surface-2);
   color: var(--text);
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.5;
   resize: vertical;
 }
@@ -455,7 +447,7 @@ async function copyTable() {
 }
 
 .ring-stat__label {
-  font-size: 10px;
+  font-size: 12px;
   color: var(--text-3);
 }
 
@@ -466,7 +458,7 @@ async function copyTable() {
 }
 
 .ring-stat__value span {
-  font-size: 10px;
+  font-size: 12px;
   color: var(--text-3);
 }
 
@@ -474,7 +466,7 @@ async function copyTable() {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  font-size: 10.5px;
+  font-size: 12px;
 }
 
 .kv {
@@ -496,7 +488,7 @@ async function copyTable() {
 }
 
 .calib-result {
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1.65;
   color: var(--text-2);
 }

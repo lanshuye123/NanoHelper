@@ -15,16 +15,24 @@ const props = withDefaults(
 
 const emit = defineEmits<{ reset: []; clear: [] }>()
 
-const saveTitle = computed(() =>
-  props.savedAt ? `本页输入已自动保存 · ${new Date(props.savedAt).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })}` : '本页输入会自动保存',
+const saveLabel = computed(() =>
+  props.savedAt
+    ? `已保存 ${new Date(props.savedAt).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })}`
+    : '',
 )
 </script>
 
 <template>
   <div class="tool-state">
     <span v-if="error" class="tool-state__error" role="alert">{{ error }}</span>
+    <span v-else-if="savedAt" class="tool-state__saved">{{ saveLabel }}</span>
     <div class="tool-state__actions">
-      <button type="button" class="btn tool-state__btn" :title="saveTitle" @click="emit('reset')">
+      <button
+        type="button"
+        class="btn tool-state__btn"
+        title="把本页输入恢复为默认值，保留已导入的数据"
+        @click="emit('reset')"
+      >
         <RotateCcw />
         恢复默认
       </button>
@@ -32,7 +40,7 @@ const saveTitle = computed(() =>
         v-if="canClear"
         type="button"
         class="btn tool-state__btn tool-state__clear"
-        title="清空本页数据、结果与自动保存记录"
+        title="清空本页的输入、结果和自动保存记录"
         @click="emit('clear')"
       >
         <Trash2 />
@@ -49,25 +57,14 @@ const saveTitle = computed(() =>
   justify-content: flex-end;
   gap: 8px;
   flex-wrap: wrap;
-  font-size: 11.5px;
+  font-size: 12.5px;
   color: var(--text-3);
 }
 
-.tool-state__hint {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  height: 26px;
-  padding: 0 8px;
-  border-radius: 7px;
-  background: var(--surface-2);
+.tool-state__saved {
   color: var(--text-3);
+  font-size: 12px;
   white-space: nowrap;
-}
-
-.tool-state__hint--restored {
-  background: var(--accent-soft);
-  color: var(--accent);
 }
 
 .tool-state__error {
@@ -86,7 +83,7 @@ const saveTitle = computed(() =>
 .tool-state__btn {
   height: 36px;
   padding: 0 13px;
-  font-size: 12px;
+  font-size: 13px;
   color: var(--text-2);
 }
 

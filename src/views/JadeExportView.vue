@@ -2,7 +2,6 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import {
-  ArrowLeft,
   CheckCircle2,
   ClipboardCopy,
   Download,
@@ -189,7 +188,7 @@ function exportRecipe() {
     })
     const name = (project.source?.name ?? 'dataset').replace(/\.[^.]+$/, '') + '.recipe.json'
     downloadText(serializeRecipe(recipe), name, 'application/json')
-    ElMessage.success('配方已导出；DIF → XY 时加载它即可反算')
+    ElMessage.success('配方已导出，可在「DIF → XY」加载后反算')
   } catch (error) {
     ElMessage.error(error instanceof Error ? error.message : String(error))
   }
@@ -233,8 +232,9 @@ async function copyPreview() {
   <ToolPage
     tool-id="jade-export"
     title="导出到 Jade"
-    subtitle="检查 2θ 与强度范围，生成 MDI Jade 可直接读取的两列 XY，并保存可逆配方。"
+    subtitle="检查 2θ 与强度范围，导出 Jade 可读的 .xy 和映射配方。"
     doc="/docs/userguide/jade-export"
+    :chart-frame="false"
     v-model:result-state="drawer"
     result-title="Jade 导出预览"
     :saved-at="draft.savedAt"
@@ -246,7 +246,7 @@ async function copyPreview() {
     <template #params>
       <PanelCard title="Jade 坐标映射" :icon="Wand2">
         <div v-if="!jadeStep" class="mapping-empty">
-          <p class="small muted">尚未添加映射步骤。Jade 要求 0 ≤ X ≤ 140 且 Y &gt; 0；非衍射数据必须先映射。</p>
+          <p class="small muted">还没有添加映射步骤。Jade 需要 X 在 0–140 之间、Y 大于 0。</p>
           <el-button type="primary" size="small" style="width: 100%; margin-top: 8px" @click="addJadeStep">
             添加 Jade 映射步骤
           </el-button>
@@ -289,15 +289,9 @@ async function copyPreview() {
               />
             </div>
           </template>
-          <template v-else-if="mode === 'nonDiffraction'">
-            <div class="small dim" style="line-height: 1.55">固定映射：X → [0, 100]，Y → [0.5, 10000]。</div>
-          </template>
-          <template v-else-if="mode === 'safe'">
-            <div class="small dim" style="line-height: 1.55">固定映射：X → [1, 139]，Y → [0.5, 10000]。</div>
-          </template>
-          <template v-else>
+          <template v-else-if="mode === 'diffraction'">
             <div class="small dim" style="line-height: 1.55">
-              衍射模式保持 2θ；X 超出 0–140 时请先裁剪，或改用安全区间。
+              衍射模式保持 2θ，X 超出 0–140 时先裁剪数据或改用安全区间。
             </div>
             <label class="inline small muted">
               <el-switch
@@ -305,12 +299,12 @@ async function copyPreview() {
                 size="small"
                 @update:model-value="updateMapping('rescaleY', $event)"
               />
-              重标定 Y 到 [0.5, 10000]（关闭时仅平移负值）
+              重标定 Y 到 [0.5, 10000]
             </label>
           </template>
 
           <div v-if="mapping" class="mapping-box">
-            <div class="section-label" style="margin-bottom: 6px">解析出的系数</div>
+            <div class="section-label" style="margin-bottom: 6px">映射系数</div>
             <div class="mono mapping-box__line">
               x' = {{ mapping.xScale.toPrecision(10) }} · x {{ signed(mapping.xOffset) }}
             </div>
@@ -350,14 +344,14 @@ async function copyPreview() {
           </label>
           <label class="inline small muted">
             <el-switch v-model="headerComments" size="small" />
-            写入 # 注释表头（Jade 可能忽略）
+            写入注释表头
           </label>
           <div class="btn-row">
             <el-button type="primary" size="small" :disabled="!canExport" @click="exportXy">
               <Download class="btn-icon" /> 导出 .xy
             </el-button>
             <el-button size="small" :disabled="!jadeStep" @click="exportRecipe">
-              <FileJson class="btn-icon" /> 配方 JSON
+              <FileJson class="btn-icon" /> 导出配方 JSON
             </el-button>
           </div>
         </div>
@@ -366,37 +360,16 @@ async function copyPreview() {
 
     <template #aside>
       <PanelCard title="兼容性检查" :icon="CheckCircle2">
-        <IssueList :issues="compatibility" />
-      </PanelCard>
-
-      <PanelCard title="配方与反算" :icon="Sparkles">
-        <p class="small muted" style="line-height: 1.65">
-          导出的 <code>recipe.json</code> 记录了映射系数。Jade 拟合完成后，在「DIF → XY」页面加载它，
-          就能把峰位、峰宽与强度反算回原始物理量。
-        </p>
-        <div v-if="mapping" class="inverse-box">
-          <div class="section-label">逆变换</div>
-          <div class="mono">x = (x' − {{ mapping.xOffset.toPrecision(8) }}) / {{ mapping.xScale.toPrecision(8) }}</div>
-          <div class="mono">y = (y' − {{ mapping.yOffset.toPrecision(8) }}) / {{ mapping.yScale.toPrecision(8) }}</div>
-          <div class="mono">y' 偏移符号：{{ signed(mapping.yOffset) }}</div>
-          <div class="mono">峰面积 ∝ 1 / (xScale · yScale)</div>
-        </div>
-      </PanelCard>
-
-      <PanelCard title="导入 Jade" :icon="FileOutput">
-        <ol class="jade-steps">
-          <li>Jade → File → Read，选择导出的 <code>.xy</code>。</li>
-          <li>确认横坐标为 2θ（或归一化 X），纵坐标为强度且全为正。</li>
-          <li>背底、寻峰、拟合完成后，File → Save → DIF。</li>
-          <li>回到本工具的「DIF → XY」，加载配方并导出多列数据。</li>
-        </ol>
+        <IssueList v-if="hasData && compatibility.length" :issues="compatibility" />
+        <p v-else-if="hasData" class="small dim">检查通过。</p>
+        <p v-else class="small dim">导入数据后显示检查结果。</p>
       </PanelCard>
     </template>
 
     <template #input>
       <div v-if="hasData" class="source-line">
         <span class="source-line__name">{{ project.source?.name }}</span>
-        <span class="tag mono">{{ project.derived?.x.length.toLocaleString() }} pts</span>
+        <span class="tag mono">{{ project.derived?.x.length.toLocaleString() }} 个点</span>
         <span class="tag mono">
           映射后 X:
           {{ mapping ? `${mapping.outputX[0].toFixed(2)} – ${mapping.outputX[1].toFixed(2)}` : '未映射' }}
@@ -407,7 +380,7 @@ async function copyPreview() {
         title="还没有可导出的数据"
         description="先在「XRD 数据预处理」中导入文件或载入示例，添加 Jade 映射后即可导出。"
       >
-        <button type="button" class="btn btn--primary" @click="$router.push('/data/import')">去导入数据</button>
+        <button type="button" class="btn btn--primary" @click="$router.push('/data/import')">前往数据导入</button>
       </EmptyState>
     </template>
 
@@ -416,7 +389,9 @@ async function copyPreview() {
         查看导出预览
       </button>
       <button type="button" class="btn" :disabled="!canExport" @click="exportXy"><Download /> 导出 .xy</button>
-      <button type="button" class="btn" :disabled="!jadeStep" @click="exportRecipe"><FileJson /> 配方 JSON</button>
+      <button type="button" class="btn" :disabled="!jadeStep" @click="exportRecipe">
+        <FileJson /> 导出配方 JSON
+      </button>
     </template>
 
     <template #chart>
@@ -442,7 +417,6 @@ async function copyPreview() {
           <FileJson /> 导出配方 JSON
         </button>
       </div>
-      <p class="section-note">换行符与小数位可在「更多设置」中调整。</p>
     </template>
 
     <template #copy>
@@ -473,7 +447,7 @@ async function copyPreview() {
 }
 
 .mapping-box__line {
-  font-size: 10.5px;
+  font-size: 12px;
   color: var(--text-2);
   line-height: 1.6;
   word-break: break-all;
@@ -481,7 +455,7 @@ async function copyPreview() {
 
 .mapping-box__range {
   margin-top: 4px;
-  font-size: 10px;
+  font-size: 12px;
   color: var(--text-3);
   line-height: 1.5;
 }
@@ -495,7 +469,7 @@ async function copyPreview() {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  font-size: 10.5px;
+  font-size: 12px;
   color: var(--text-2);
   word-break: break-all;
 }
@@ -512,7 +486,7 @@ async function copyPreview() {
 }
 
 .jade-steps code {
-  font-size: 10.5px;
+  font-size: 12px;
 }
 
 .jade-stats {
@@ -533,7 +507,7 @@ async function copyPreview() {
 .preview-box pre {
   margin: 0;
   padding: 11px 13px;
-  font-size: 10.5px;
+  font-size: 12px;
   line-height: 1.6;
   color: var(--text-2);
 }

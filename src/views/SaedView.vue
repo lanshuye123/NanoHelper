@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { useRoute } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { Camera, Download, Gauge, Grid3x3, ImageDown, ScanLine, Sparkles, Table2 } from 'lucide-vue-next'
+import { Download, Gauge, Grid3x3, ImageDown, ScanLine, Sparkles, Table2 } from 'lucide-vue-next'
 import ToolPage from '@/components/layout/ToolPage.vue'
 import type { DrawerState } from '@/components/tool/types'
 import PanelCard from '@/components/common/PanelCard.vue'
@@ -12,7 +12,6 @@ import StructurePicker from '@/components/structure/StructurePicker.vue'
 import {
   cameraConstantFromRd,
   cameraLengthFromConstant,
-  dFromRadius,
   simulateSaed,
   type SaedSpot,
   type SpotSizeMode,
@@ -25,7 +24,6 @@ import { downloadText, safeFilename, timestamp } from '@/utils/download'
 import { useToolDraft } from '@/composables/useToolDraft'
 
 const route = useRoute()
-const router = useRouter()
 const structureStore = useStructureStore()
 
 const zone = reactive({ u: 1, v: 1, w: 0 })
@@ -165,7 +163,6 @@ const basisInfo = computed(() => pattern.value?.basis ?? null)
 
 const calibratedConstant = computed(() => cameraConstantFromRd(measuredR.value, knownD.value))
 const calibratedLength = computed(() => cameraLengthFromConstant(calibratedConstant.value, wavelength.value))
-const dAtMeasuredR = computed(() => dFromRadius(measuredR.value, cameraConstant.value))
 
 function onCanvasSelect(point: DiffractionPoint) {
   const p = pattern.value
@@ -258,7 +255,7 @@ const drawer = ref<DrawerState>('closed')
   <ToolPage
     tool-id="saed"
     title="SAED 模拟"
-    subtitle="选择晶体结构与带轴，计算 ZOLZ 斑点位置、结构因子强度与指数标注，并可直接导出图片或表格。"
+    subtitle="按带轴计算电子衍射斑点的位置、强度与指数。"
     doc="/docs/userguide/saed"
     v-model:result-state="drawer"
     result-title="衍射斑点"
@@ -278,8 +275,8 @@ const drawer = ref<DrawerState>('closed')
       >
         查看衍射结果
       </button>
-      <button type="button" class="btn" :disabled="!pattern" @click="exportPng">PNG</button>
-      <button type="button" class="btn" :disabled="!pattern" @click="exportCsv">CSV</button>
+      <button type="button" class="btn" :disabled="!pattern" @click="exportPng">导出 PNG</button>
+      <button type="button" class="btn" :disabled="!pattern" @click="exportCsv">导出 CSV</button>
     </template>
 
     <template #params>
@@ -370,7 +367,7 @@ const drawer = ref<DrawerState>('closed')
             </div>
           </div>
         </div>
-        <div v-else class="small dim">在图上或下方表格中点击一个斑点。</div>
+        <div v-else class="small dim">在图上点击一个斑点。</div>
       </PanelCard>
 
       <PanelCard v-if="basisInfo" title="二维基矢" :icon="Grid3x3">
@@ -391,32 +388,12 @@ const drawer = ref<DrawerState>('closed')
             <span>夹角</span><span>{{ basisInfo.angleDeg.toFixed(3) }}°</span>
           </div>
         </div>
-        <p class="tiny dim" style="margin-top: 7px">
-          斑点位置 R = Lλ·|g|；强度为运动学近似 I ∝ |F|²，未包含动力学效应与 HOLZ。
-        </p>
-      </PanelCard>
-
-      <PanelCard title="标定" :icon="Camera">
-        <div class="small muted" style="line-height: 1.65">
-          已知 R 与 d 可由 Lλ = R·d 求相机常数；也可由当前 Lλ 反推未知 d：
-          <b class="mono" style="color: var(--accent)"
-            >{{ Number.isFinite(dAtMeasuredR) ? dAtMeasuredR.toFixed(5) : '—' }} Å</b
-          >
-          （R = {{ measuredR }} mm）。
-        </div>
-        <el-button
-          size="small"
-          text
-          type="primary"
-          style="padding-left: 0"
-          @click="router.push('/docs/cookbook/saed-indexing')"
-        >
-          阅读 SAED 标定步骤
-        </el-button>
       </PanelCard>
     </template>
 
-    <p v-if="result.error" class="field-error" aria-live="polite">{{ result.error }}</p>
+    <p v-if="result.error" class="field-error" aria-live="polite">
+      计算未完成：{{ result.error }}。请检查带轴与加速电压后重试。
+    </p>
 
     <template #chart>
       <DiffractionCanvas
@@ -451,7 +428,6 @@ const drawer = ref<DrawerState>('closed')
           <Download /> 导出 CSV
         </button>
       </div>
-      <p class="section-note">CSV 含 hkl、d、|g|、相对强度与屏幕半径，可直接进 Origin。</p>
     </template>
 
     <template #copy>
@@ -487,7 +463,7 @@ const drawer = ref<DrawerState>('closed')
 
 .calib-result {
   margin-top: 8px;
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1.65;
   color: var(--text-2);
 }
@@ -503,7 +479,7 @@ const drawer = ref<DrawerState>('closed')
   flex-direction: column;
   gap: 4px;
   margin-top: 5px;
-  font-size: 10.5px;
+  font-size: 12px;
 }
 
 .kv {
